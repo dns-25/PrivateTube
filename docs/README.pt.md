@@ -2,6 +2,11 @@
 
 [English](../README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Español](README.es.md) · **Português** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · [Nederlands](README.nl.md) · [Čeština](README.cs.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
+> [!CAUTION]
+> **Só vídeos «seguros» e o login e o cadastro não funcionam?**
+>
+> Em algumas regiões (por exemplo, ao conectar a partir dos EUA) o site mostra a quem não fez login apenas vídeos «seguros» e não permite entrar com o Google nem criar uma conta. Essa é uma restrição do próprio site para a sua região, não um erro do aplicativo, e pode existir também em outros países. **Ative uma VPN com servidor em outro país e reinicie o aplicativo.** Mais detalhes na seção: [Se o site não abrir: VPN](#se-o-site-não-abrir-vpn)
+
 > **18+.** O aplicativo é destinado apenas a maiores de idade: ele dá acesso a um site com material adulto.
 >
 > **Projeto não oficial.** Não tem vínculo com o PornHub nem com a empresa proprietária do site, e não é aprovado nem apoiado por eles. Antes de usar, leia a [isenção de responsabilidade](#isenção-de-responsabilidade).

@@ -2,6 +2,11 @@
 
 [English](../README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Español](README.es.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · **Polski** · [Nederlands](README.nl.md) · [Čeština](README.cs.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
+> [!CAUTION]
+> **Tylko „bezpieczne” filmy, a logowanie i rejestracja nie działają?**
+>
+> W niektórych regionach (na przykład przy połączeniu z USA) serwis pokazuje niezalogowanemu odwiedzającemu tylko „bezpieczne” filmy i nie pozwala zalogować się przez Google ani założyć konta. To ograniczenie samego serwisu dla Twojego regionu, a nie błąd aplikacji, i może obowiązywać także w innych krajach. **Włącz VPN z serwerem w innym kraju i uruchom aplikację ponownie.** Więcej w sekcji: [Jeśli serwis się nie otwiera: VPN](#jeśli-serwis-się-nie-otwiera-vpn)
+
 > **18+.** Aplikacja jest przeznaczona wyłącznie dla osób pełnoletnich: daje dostęp do serwisu z materiałami dla dorosłych.
 >
 > **Projekt nieoficjalny.** Nie jest związany z PornHub ani z firmą będącą właścicielem serwisu, nie jest przez nich zatwierdzony ani wspierany. Przed użyciem przeczytaj [wyłączenie odpowiedzialności](#wyłączenie-odpowiedzialności).

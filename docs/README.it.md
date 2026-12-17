@@ -2,6 +2,11 @@
 
 [English](../README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Español](README.es.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Italiano** · [Polski](README.pl.md) · [Nederlands](README.nl.md) · [Čeština](README.cs.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
+> [!CAUTION]
+> **Solo video «sicuri» e accesso o registrazione non funzionano?**
+>
+> In alcune regioni (per esempio con una connessione dagli Stati Uniti) il sito mostra a chi non ha effettuato l'accesso solo video «sicuri» e non permette di accedere con Google né di creare un account. È una restrizione del sito per la tua regione, non un errore dell'app, e può esistere anche in altri paesi. **Attiva una VPN con un server in un altro paese e riavvia l'app.** Maggiori dettagli nella sezione: [Se il sito non si apre: VPN](#se-il-sito-non-si-apre-vpn)
+
 > **18+.** L'app è destinata esclusivamente ai maggiorenni: dà accesso a un sito con materiale per adulti.
 >
 > **Progetto non ufficiale.** Non è collegato a PornHub né alla società proprietaria del sito, e non è approvato né supportato da loro. Prima dell'uso leggi l'[esclusione di responsabilità](#esclusione-di-responsabilità).

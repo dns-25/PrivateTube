@@ -2,6 +2,11 @@
 
 [English](../README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Español](README.es.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · [Nederlands](README.nl.md) · **Čeština** · [日本語](README.ja.md) · [中文](README.zh.md)
 
+> [!CAUTION]
+> **Jen „bezpečná“ videa a přihlášení či registrace nefunguje?**
+>
+> V některých regionech (například při připojení z USA) web zobrazuje nepřihlášenému návštěvníkovi jen „bezpečná“ videa a nedovolí přihlášení přes Google ani vytvoření účtu. Jde o omezení samotného webu pro váš region, nikoli o chybu aplikace, a může platit i v jiných zemích. **Zapněte VPN se serverem v jiné zemi a aplikaci restartujte.** Více v sekci: [Když se web neotevírá: VPN](#když-se-web-neotevírá-vpn)
+
 > **18+.** Aplikace je určena pouze dospělým: zpřístupňuje web s obsahem pro dospělé.
 >
 > **Neoficiální projekt.** Nesouvisí se službou PornHub ani se společností, která web vlastní, a není jimi schválen ani podporován. Před použitím si přečtěte [vyloučení odpovědnosti](#vyloučení-odpovědnosti).

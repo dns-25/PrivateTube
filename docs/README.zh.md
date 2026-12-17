@@ -2,6 +2,11 @@
 
 [English](../README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Español](README.es.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · [Nederlands](README.nl.md) · [Čeština](README.cs.md) · [日本語](README.ja.md) · **中文**
 
+> [!CAUTION]
+> **只显示“安全”视频，而且无法登录或注册？**
+>
+> 在某些地区（例如从美国连接时），网站只会向未登录的访问者显示“安全”视频，并且不允许通过 Google 登录或创建账号。这是网站针对您所在地区的限制，并非应用的错误，其他国家也可能存在同样的情况。**请开启 VPN，选择位于其他国家的服务器，然后重启应用。** 详情见以下章节： [如果网站打不开：VPN](#如果网站打不开vpn)
+
 > **18+。** 本应用仅供成年人使用：它可访问包含成人内容的网站。
 >
 > **非官方项目。** 本项目与 PornHub 及该网站的所属公司无任何关联，未获得其认可或支持。使用前请阅读[免责声明](#免责声明)。

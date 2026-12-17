@@ -2,6 +2,11 @@
 
 **English** · [Русский](docs/README.ru.md) · [Українська](docs/README.uk.md) · [Español](docs/README.es.md) · [Português](docs/README.pt.md) · [Français](docs/README.fr.md) · [Deutsch](docs/README.de.md) · [Italiano](docs/README.it.md) · [Polski](docs/README.pl.md) · [Nederlands](docs/README.nl.md) · [Čeština](docs/README.cs.md) · [日本語](docs/README.ja.md) · [中文](docs/README.zh.md)
 
+> [!CAUTION]
+> **Only "safe" videos, and sign-in or sign-up does not work?**
+>
+> In some regions (seen, for example, with a US connection) the site shows a logged-out visitor only "safe" videos and does not allow signing in with Google or creating an account. This is a restriction of the site for your region, not an app error, and it may exist in other countries too. **Turn on a VPN with a server in another country and restart the app.** More in the section: [If the site does not open: VPN](#if-the-site-does-not-open-vpn)
+
 > **18+.** This app is for adults only: it gives access to a website with adult material.
 >
 > **Unofficial project.** It is not affiliated with PornHub or the company that owns the site, and is not endorsed or supported by them. Read the [disclaimer](#disclaimer) before use.
