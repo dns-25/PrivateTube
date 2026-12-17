@@ -3,9 +3,9 @@
 [English](../README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Español](README.es.md) · [Português](README.pt.md) · **Français** · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · [Nederlands](README.nl.md) · [Čeština](README.cs.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
 > [!CAUTION]
-> **Uniquement des vidéos « sûres », et la connexion ou l'inscription ne fonctionne pas ?**
+> **Uniquement des vidéos « sûres » et les rubriques ne fonctionnent pas ?**
 >
-> Dans certaines régions (par exemple avec une connexion depuis les États-Unis), le site n'affiche au visiteur non connecté que des vidéos « sûres » et ne permet ni de se connecter avec Google ni de créer un compte. C'est une restriction du site pour votre région, et non une erreur de l'application ; elle peut aussi exister dans d'autres pays. **Activez un VPN avec un serveur dans un autre pays et redémarrez l'application.** Détails dans la section : [Si le site ne s'ouvre pas : VPN](#si-le-site-ne-souvre-pas--vpn)
+> Dans certaines régions (par exemple avec une connexion depuis les États-Unis), le site n'affiche que des vidéos « sûres » et ses rubriques cessent de fonctionner. C'est une restriction du site pour votre région, et non une erreur de l'application ; elle peut aussi exister dans d'autres pays. **Activez un VPN avec un serveur dans un autre pays et redémarrez l'application.** Détails dans la section : [Si le site ne s'ouvre pas : VPN](#si-le-site-ne-souvre-pas--vpn)
 
 > **18+.** L'application est réservée aux adultes : elle donne accès à un site contenant des contenus pour adultes.
 >

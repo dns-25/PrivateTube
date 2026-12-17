@@ -3,9 +3,9 @@
 [English](../README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · **Español** · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · [Nederlands](README.nl.md) · [Čeština](README.cs.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
 > [!CAUTION]
-> **¿Solo vídeos «seguros» y no funcionan el inicio de sesión ni el registro?**
+> **¿Solo vídeos «seguros» y las secciones no funcionan?**
 >
-> En algunas regiones (por ejemplo, al conectarse desde EE. UU.) el sitio muestra a quien no ha iniciado sesión solo vídeos «seguros» y no permite entrar con Google ni crear una cuenta. Es una restricción del propio sitio para tu región, no un error de la aplicación, y puede existir también en otros países. **Activa una VPN con un servidor en otro país y reinicia la aplicación.** Más información en la sección: [Si el sitio no se abre: VPN](#si-el-sitio-no-se-abre-vpn)
+> En algunas regiones (por ejemplo, al conectarse desde EE. UU.) el sitio muestra solo vídeos «seguros» y sus secciones dejan de funcionar. Es una restricción del propio sitio para tu región, no un error de la aplicación, y puede existir también en otros países. **Activa una VPN con un servidor en otro país y reinicia la aplicación.** Más información en la sección: [Si el sitio no se abre: VPN](#si-el-sitio-no-se-abre-vpn)
 
 > **18+.** La aplicación es solo para personas adultas: da acceso a un sitio con material para adultos.
 >

@@ -3,9 +3,9 @@
 [English](../README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Español](README.es.md) · [Português](README.pt.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Italiano](README.it.md) · [Polski](README.pl.md) · **Nederlands** · [Čeština](README.cs.md) · [日本語](README.ja.md) · [中文](README.zh.md)
 
 > [!CAUTION]
-> **Alleen „veilige” video's, en inloggen of registreren werkt niet?**
+> **Alleen „veilige” video's, en de onderdelen werken niet?**
 >
-> In sommige regio's (bijvoorbeeld bij een verbinding vanuit de VS) toont de website aan niet-ingelogde bezoekers alleen „veilige” video's en laat hij niet toe in te loggen met Google of een account aan te maken. Dat is een beperking van de website voor jouw regio en geen fout van de app; ze kan ook in andere landen gelden. **Zet een VPN aan met een server in een ander land en start de app opnieuw.** Meer in de sectie: [Als de website niet opent: VPN](#als-de-website-niet-opent-vpn)
+> In sommige regio's (bijvoorbeeld bij een verbinding vanuit de VS) toont de website alleen „veilige” video's en werken de onderdelen ervan niet meer. Dat is een beperking van de website voor jouw regio en geen fout van de app; ze kan ook in andere landen gelden. **Zet een VPN aan met een server in een ander land en start de app opnieuw.** Meer in de sectie: [Als de website niet opent: VPN](#als-de-website-niet-opent-vpn)
 
 > **18+.** De app is uitsluitend bedoeld voor volwassenen: ze geeft toegang tot een website met materiaal voor volwassenen.
 >
