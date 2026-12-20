@@ -24,6 +24,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
 
 /**
  * The single entry point the UI layer uses to get content. Knows which URL, layout and parser belongs to
@@ -46,13 +47,13 @@ class ContentRepository(
     private val gate = Semaphore(maxParallel)
 
     @Suppress("UNCHECKED_CAST")
-    private suspend fun <T : Any> cached(key: String, force: Boolean, load: suspend () -> T): T {
+    private suspend fun <T : Any> cached(key: String, force: Boolean, gated: Boolean = true, load: suspend () -> T): T {
         if (!force) (cache[key]?.takeIf { now() - it.at < ttlMs })?.let { return it.value as T }
         val lock = locks.getOrPut(key) { Mutex() }
         return lock.withLock {
             // A concurrent caller may have filled the cache while we were waiting for the lock.
             if (!force) (cache[key]?.takeIf { now() - it.at < ttlMs })?.let { return it.value as T }
-            val value = gate.withPermit { load() }
+            val value = if (gated) gate.withPermit { load() } else load()
             cache[key] = Entry(now(), value)
             value
         }
@@ -64,11 +65,18 @@ class ContentRepository(
     suspend fun videos(path: String, page: Int = 1, force: Boolean = false): Page<VideoItem> {
         val url = SiteConfig.absolute(SiteConfig.withPage(SiteConfig.withDefaultSort(path), page))
         val desktop = ParsingRules.DESKTOP_LIST_PATHS.any { path.startsWith(it) }
-        return cached("v:$url", force) {
-            val html = download(url, if (desktop) Layout.DESKTOP else Layout.TV)
-            val scopes = if (desktop) ParsingRules.DESKTOP_LIST_SCOPES else ParsingRules.TV_LIST_SCOPES
-            val items = withContext(Dispatchers.Default) { VideoListParser.parse(html, scopes) }
-            Page(items, page, hasMore = items.isNotEmpty())
+        return try {
+            cached("v:$url", force) {
+                val html = download(url, if (desktop) Layout.DESKTOP else Layout.TV)
+                val scopes = if (desktop) ParsingRules.DESKTOP_LIST_SCOPES else ParsingRules.TV_LIST_SCOPES
+                val items = withContext(Dispatchers.Default) { VideoListParser.parse(html, scopes) }
+                Page(items, page, hasMore = items.isNotEmpty())
+            }
+        } catch (e: SiteException) {
+            // Lists are finite, and the site ends them in different ways: HTTP 404, or closing the connection without
+            // an answer. The page before this one was loaded just now, so on a later page that is the end of the
+            // list, not a failure to retry for ever.
+            if (page > 1 && endsList(e)) Page(emptyList(), page, hasMore = false) else throw e
         }
     }
 
@@ -81,28 +89,60 @@ class ContentRepository(
     suspend fun recommended(page: Int = 1, force: Boolean = false): Page<VideoItem> {
         if (page <= 1) {
             val rec = videos("/recommended", 1, force)
-            homeFeedFallback = rec.items.isEmpty()
+            val fallback = rec.items.isEmpty()
+            var offset = 0
+            var first: Page<VideoItem>? = null
+            // Refresh must show other videos. The home page of a visitor with no history is always the same, and the
+            // site's own list may be too, so then the feed starts somewhere else in the "hot" list.
+            val unchanged = !fallback && lastFeedStart.isNotEmpty() &&
+                rec.items.take(FEED_FINGERPRINT).map { it.viewKey } == lastFeedStart
+            if (force && (fallback || unchanged)) {
+                val start = Random.nextInt(1, HOT_START_RANGE + 1)
+                val other = videos(HOME_HOT, start, true)
+                if (other.items.isNotEmpty()) {
+                    first = Page(other.items, 1, hasMore = true)
+                    offset = start
+                }
+            }
+            val firstPage = first ?: if (fallback) Page(videos("/", 1, force).items, 1, hasMore = true) else rec
+            lastFeedStart = firstPage.items.take(FEED_FINGERPRINT).map { it.viewKey }
+            feedOffset = offset
+            homeFeedFallback = fallback || offset > 0
             hotPages = null
-            if (!homeFeedFallback) return rec
-            return Page(videos("/", 1, force).items, 1, hasMore = true)
+            return firstPage
         }
         if (!homeFeedFallback) return videos("/recommended", page, force)
-        // Page 2 of the feed is page 1 of the "hot" list, and so on.
-        val hotIndex = page - 1
+        // Page 2 of the feed is page 1 of the "hot" list, and so on (further down when the feed was started there).
+        val hotIndex = if (feedOffset > 0) feedOffset + page - 1 else page - 1
         if (hotPages.let { it == null || hotIndex <= it }) {
             val items = try {
                 videos(HOME_HOT, hotIndex, force).items
-            } catch (e: SiteException.Http) {
-                // On the very first page a 404 is a real failure; deeper it is how the site ends the list.
-                if (e.code != 404 || hotIndex == 1) throw e
+            } catch (e: SiteException) {
+                // On the very first page a failure is a real one; deeper it is how the site ends the list (an HTTP
+                // 404 earlier, a connection that the server simply closes now: page 57 of "hot" does that).
+                if (hotIndex == 1 || !endsList(e)) throw e
                 emptyList()
             }
             if (items.isNotEmpty()) return Page(items, page, hasMore = true)
+            // The end is remembered only once the next list answers: with no connection at all nothing is decided.
+            val first = videos(HOME_POPULAR, 1, force)
             hotPages = hotIndex - 1
+            return Page(first.items, page, first.hasMore)
         }
-        val popular = videos(HOME_POPULAR, hotIndex - (hotPages ?: 0), force)
+        val popularPage = hotIndex - (hotPages ?: 0)
+        val popular = try {
+            videos(HOME_POPULAR, popularPage, force)
+        } catch (e: SiteException) {
+            // "Most viewed" is finite too: far down the site closes the connection or answers 404.
+            if (popularPage <= 1 || !endsList(e)) throw e
+            Page(emptyList<VideoItem>(), popularPage, hasMore = false)
+        }
         return Page(popular.items, page, popular.hasMore)
     }
+
+    /** How the site ends a list that has no more pages: 404, or closing the connection without an answer. */
+    private fun endsList(e: SiteException) =
+        (e is SiteException.Http && e.code == 404) || (e is SiteException.NoConnection && e.dropped)
 
     /** Which source the home feed uses; decided each time its first page is loaded. */
     @Volatile
@@ -112,9 +152,19 @@ class ContentRepository(
     @Volatile
     private var hotPages: Int? = null
 
+    /** The first videos of the feed as last shown: a refresh that brings the same ones is changed (see [recommended]). */
+    @Volatile
+    private var lastFeedStart: List<String> = emptyList()
+
+    /** The page of the "hot" list the feed was started from by a refresh; 0 = the feed starts with the home page. */
+    @Volatile
+    private var feedOffset = 0
+
     private companion object {
         const val HOME_HOT = "/video?o=ht"
         const val HOME_POPULAR = "/video?o=mv"
+        const val FEED_FINGERPRINT = 6
+        const val HOT_START_RANGE = 30
     }
     suspend fun search(query: String, page: Int = 1): Page<VideoItem> {
         val q = URLEncoder.encode(query.trim(), "UTF-8")
@@ -141,7 +191,11 @@ class ContentRepository(
     suspend fun stars(page: Int = 1, force: Boolean = false): Page<StarItem> {
         val url = SiteConfig.absolute(SiteConfig.withPage("/pornstars", page))
         return cached("st:$url", force) {
-            val items = withContext(Dispatchers.Default) { StarParser.parse(download(url, Layout.TV)) }
+            // Always the desktop page: the site hands the other kind of list (24 names, few pictures) to the TV
+            // user-agent from time to time, so the list used to change from one visit to the next. The old TV page is
+            // only a fallback, when the desktop page has no list.
+            var items = withContext(Dispatchers.Default) { StarParser.parse(download(url, Layout.DESKTOP)) }
+            if (items.isEmpty()) items = withContext(Dispatchers.Default) { StarParser.parse(download(url, Layout.TV)) }
             Page(items, page, items.isNotEmpty())
         }
     }
@@ -152,7 +206,8 @@ class ContentRepository(
      * The heavy desktop page is downloaded at most once for that hop.
      */
     suspend fun videoDetails(viewKey: String, force: Boolean = false): VideoDetails =
-        cached("d:$viewKey", force) {
+        // Not queued behind the list pages: the viewer is waiting for this one, so it never stands in line.
+        cached("d:$viewKey", force, gated = false) {
             val html = download(SiteConfig.videoPage(viewKey), Layout.DESKTOP)
             withContext(Dispatchers.Default) { VideoPageParser.parse(html, viewKey) }
         }

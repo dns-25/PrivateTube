@@ -98,6 +98,16 @@ fun HomeScreen(
     // Counts menu clicks that must move focus into sections without a grid (search, settings).
     var enterRequests by remember { mutableIntStateOf(0) }
     val activity = LocalContext.current as? Activity
+    // The side sections are fetched quietly, one after another, as soon as the home screen is up, together with the
+    // first pictures of each; opening a section then shows it at once instead of making the viewer wait.
+    val appForPrefetch = com.privatetube.app.feature.rememberApp()
+    val prefetchContext = LocalContext.current
+    LaunchedEffect(Unit) {
+        val repo = appForPrefetch.repository
+        runCatching { repo.categories().take(24).forEach { it.thumbUrl?.let { u -> com.privatetube.app.ui.Thumbs.prefetch(prefetchContext, u, true) } } }
+        runCatching { repo.channels().items.take(24).forEach { (it.coverUrl ?: it.avatarUrl)?.let { u -> com.privatetube.app.ui.Thumbs.prefetch(prefetchContext, u, true) } } }
+        runCatching { repo.stars().items.take(24).forEach { it.thumbUrl?.let { u -> com.privatetube.app.ui.Thumbs.prefetch(prefetchContext, u, true) } } }
+    }
 
     val railRequesters = remember { List(Section.entries.size) { FocusRequester() } }
     val contentEntry = remember { FocusRequester() }

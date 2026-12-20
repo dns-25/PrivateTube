@@ -141,6 +141,7 @@ fun SettingsSection() {
                     SiteConfig.language = LanguagePrefs.tag(app)
                     app.repository.clearCache()
                     // Re-create the screen so every text is redrawn in the new language.
+                    PinState.keepUnlockedForRecreate()
                     (context as? android.app.Activity)?.recreate()
                 }
             },
@@ -254,5 +255,17 @@ fun SettingsSection() {
             // Focusable, so that with a large text size the remote can scroll down to the end of the text.
             modifier = Modifier.focusable(),
         )
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val versionName = remember {
+            runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+        }
+        if (versionName.isNotEmpty()) {
+            Text(
+                stringResource(R.string.about_version, versionName),
+                fontSize = 16.sp,
+                color = AppColors.TextSecondary,
+                modifier = Modifier.padding(top = 24.dp),
+            )
+        }
     }
 }

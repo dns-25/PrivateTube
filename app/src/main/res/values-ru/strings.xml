@@ -38,6 +38,7 @@
 
     <!-- home -->
     <string name="refresh">Обновить</string>
+    <string name="refresh_failed"></string>
 
     <!-- browse -->
     <string name="categories_empty">Категории не найдены</string>
@@ -57,6 +58,7 @@
     <string name="settings_clear_cache">Очистить кэш страниц и картинок</string>
     <string name="about_title">О приложении</string>
     <string name="about_text">Неофициальный клиент: данные загружаются прямо с сайта-источника и разбираются на устройстве. Если сайт изменит вёрстку, часть разделов может перестать открываться до обновления приложения.\nИзбранное, подписки, история и позиции просмотра хранятся только на этом устройстве и никуда не синхронизируются. Вход в аккаунт сайта не поддерживается. Платный контент не воспроизводится.</string>
+    <string name="about_version">Версия: %1$s</string>
 
     <!-- details -->
     <string name="fav_add">В избранное</string>

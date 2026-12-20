@@ -20,6 +20,10 @@ data class ListState<T>(
     /** A later page failed; already shown items stay usable. */
     val moreError: Boolean = false,
     val endReached: Boolean = false,
+    /** A refresh is under way: the old items stay on screen until the new first page arrives. */
+    val refreshing: Boolean = false,
+    /** The last refresh did not work; the old items are still shown. */
+    val refreshFailed: Boolean = false,
 )
 
 /**
@@ -59,12 +63,16 @@ open class PagedViewModel<T : Any>(
      */
     open fun refresh() {
         job?.cancel()
+        // A second press while the first refresh is still running must not forget where the list really ends.
+        if (!replaceOnLoad) nextPageBeforeRefresh = nextPage
         nextPage = 1
         replaceOnLoad = true
+        _state.update { it.copy(refreshing = true, refreshFailed = false, endReached = false) }
         loadNext()
     }
 
     private var replaceOnLoad = false
+    private var nextPageBeforeRefresh = 1
 
     private fun loadNext() {
         job = viewModelScope.launch {
@@ -103,14 +111,28 @@ open class PagedViewModel<T : Any>(
                         error = null,
                         moreError = false,
                         endReached = fresh.isEmpty() || !hasMore,
+                        refreshing = false,
+                        refreshFailed = false,
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (replace) {
+                    // The old list is still on screen: scrolling goes on where it ended, not from page 1.
+                    nextPage = nextPageBeforeRefresh
+                    replaceOnLoad = false
+                }
                 _state.update {
-                    if (first) it.copy(loading = false, error = e.userMessage())
-                    else it.copy(loadingMore = false, moreError = true)
+                    when {
+                        // A refresh that failed leaves the old items in place and says so next to the button.
+                        replace -> it.copy(
+                            loading = false, refreshing = false, refreshFailed = true,
+                            error = if (it.items.isEmpty()) e.userMessage() else null,
+                        )
+                        first -> it.copy(loading = false, error = e.userMessage())
+                        else -> it.copy(loadingMore = false, moreError = true)
+                    }
                 }
             }
         }

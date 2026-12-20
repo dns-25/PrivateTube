@@ -6,6 +6,7 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
+import com.privatetube.app.core.network.HedgingInterceptor
 import com.privatetube.app.core.network.SiteConfig
 import okhttp3.OkHttpClient
 import okio.Path.Companion.toOkioPath
@@ -28,10 +29,21 @@ class ImageCaches(private val context: Context) {
     val previews: ImageLoader by lazy { loader(PREVIEWS_DIR, 100L * MB) }
     val catalog: ImageLoader by lazy { loader(CATALOG_DIR, 60L * MB) }
 
-    private fun loader(directory: String, maxBytes: Long): ImageLoader {
-        // The image CDN answers 403 unless the request carries the site as Referer, exactly like a browser showing
-        // the site's own pages would send.
-        val http = OkHttpClient.Builder()
+    /**
+     * One client for all pictures. HTTP/1.1 (a connection per picture, so one stalled connection holds up one picture
+     * only), many requests at once, short timeouts, and a picture that gets no answer within a few seconds is asked
+     * for again on a fresh connection (see [HedgingInterceptor]).
+     */
+    private val http: OkHttpClient by lazy {
+        // A picture without an answer after 2 s is asked for in two more copies at once (three in parallel in all).
+        val hedging = HedgingInterceptor(listOf(2_000L, 2_000L))
+        OkHttpClient.Builder()
+            .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+            .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 48; maxRequestsPerHost = 16 })
+            .connectTimeout(6, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
+            .callTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .addInterceptor(hedging)
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()
@@ -41,6 +53,10 @@ class ImageCaches(private val context: Context) {
                 )
             }
             .build()
+            .also(hedging::attach)
+    }
+
+    private fun loader(directory: String, maxBytes: Long): ImageLoader {
         return ImageLoader.Builder(context)
             .components { add(OkHttpNetworkFetcherFactory(callFactory = { http })) }
             .memoryCache { memory }

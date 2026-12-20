@@ -34,6 +34,8 @@
 
     <string name="refresh">Vernieuwen</string>
 
+    <string name="refresh_failed"></string>
+
     <string name="categories_empty">Geen categorieën gevonden</string>
     <string name="channels_empty">Geen kanalen gevonden</string>
     <string name="stars_empty">Geen modellen gevonden</string>
@@ -50,6 +52,7 @@
     <string name="settings_clear_cache">Cache van pagina’s en afbeeldingen wissen</string>
     <string name="about_title">Over de app</string>
     <string name="about_text">Onofficiële client: de gegevens worden rechtstreeks van de bronsite geladen en op het apparaat verwerkt. Als de site zijn opmaak verandert, openen sommige onderdelen mogelijk niet tot de app is bijgewerkt.\nFavorieten, abonnementen, geschiedenis en afspeelposities staan alleen op dit apparaat en worden niet gesynchroniseerd. Inloggen bij de site wordt niet ondersteund. Betaalde inhoud wordt niet afgespeeld.</string>
+    <string name="about_version">Versie: %1$s</string>
 
     <string name="fav_add">Aan favorieten toevoegen</string>
     <string name="fav_remove">Uit favorieten verwijderen</string>

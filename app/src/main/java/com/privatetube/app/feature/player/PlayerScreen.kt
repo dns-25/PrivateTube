@@ -200,11 +200,17 @@ private fun PlayerContent(
     val details = ready.details
 
     val player = remember {
-        val dataSource = OkHttpDataSource.Factory(app.siteClient.http)
+        val dataSource = OkHttpDataSource.Factory(app.siteClient.playerHttp)
             .setUserAgent(SiteConfig.UA_DESKTOP)
             .setDefaultRequestProperties(mapOf("Referer" to SiteConfig.BASE_URL + "/"))
+        // Playback starts after 1.5 s of picture instead of the default 2.5 s: on a slow link that is the difference
+        // between a start in a couple of seconds and a long wait. After a stall it still gathers a little more.
+        val loadControl = androidx.media3.exoplayer.DefaultLoadControl.Builder()
+            .setBufferDurationsMs(20_000, 50_000, 1_500, 3_000)
+            .build()
         ExoPlayer.Builder(context)
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
+            .setLoadControl(loadControl)
             .build()
     }
 

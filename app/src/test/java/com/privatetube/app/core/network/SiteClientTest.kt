@@ -1,7 +1,9 @@
 package com.privatetube.app.core.network
 
 import com.privatetube.app.data.AppLanguage
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import java.util.concurrent.TimeUnit
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
@@ -18,7 +20,72 @@ class SiteClientTest {
 
     @Before fun setUp() {
         server = MockWebServer().also { it.start() }
-        client = SiteClient(maxAttempts = 3, retryDelayMs = 1)
+        client = SiteClient(maxAttempts = 3, retryDelayMs = 1, hedgeAfterMs = 0, minGapMs = 0, coolDownMs = 0)
+    }
+
+    private val waitingPage = """<html><head><script type="text/javascript"><!--
+        function leastFactor(n) { return n; } function go() { document.cookie="KEY=1;path=/;"; document.location.reload(true); }
+        //--></script></head><body onload="go()"> Loading... </body></html>"""
+
+    @Test fun theSitesWaitingPageIsNotMistakenForAnEmptyList_itIsRetriedAndThenReported() = runTest {
+        repeat(3) { server.enqueue(MockResponse().setBody(waitingPage)) }
+        assertTrue(errorOf() is SiteException.RateLimited)
+        assertEquals(3, server.requestCount)
+    }
+
+    @Test fun afterTheWaitingPageTheSameRequestWorksOnceTheSiteHasCalmedDown() = runTest {
+        server.enqueue(MockResponse().setBody(waitingPage))
+        server.enqueue(MockResponse().setBody("<html>the real page</html>"))
+        assertEquals("<html>the real page</html>", client.fetch(url(), Layout.TV))
+    }
+
+    @Test fun requestsAreSpacedOut_andACoolDownHoldsThemBack() = runBlocking {
+        val paced = SiteClient(maxAttempts = 1, retryDelayMs = 1, hedgeAfterMs = 0, minGapMs = 250, coolDownMs = 600)
+        repeat(3) { server.enqueue(MockResponse().setBody("<html>page</html>")) }
+        val started = System.nanoTime()
+        repeat(3) { paced.fetch(url(), Layout.TV) }
+        val tookMs = (System.nanoTime() - started) / 1_000_000
+        assertTrue("three requests at 250 ms apart need about 500 ms, took $tookMs", tookMs >= 450)
+        server.enqueue(MockResponse().setBody(waitingPage))
+        server.enqueue(MockResponse().setBody("<html>page</html>"))
+        try { paced.fetch(url(), Layout.TV); fail() } catch (_: SiteException.RateLimited) { /* expected */ }
+        val before = System.nanoTime()
+        paced.fetch(url(), Layout.TV)
+        val waitedMs = (System.nanoTime() - before) / 1_000_000
+        assertTrue("the request after the waiting page must wait out the cool-down, waited $waitedMs", waitedMs >= 300)
+    }
+
+    /** Real time, not the test clock: the point is that the second request is started while the first one hangs. */
+    @Test fun requestWithNoAnswer_getsASecondOneNextToIt_andTheFirstAnswerWins() = runBlocking {
+        val hedging = SiteClient(maxAttempts = 3, retryDelayMs = 1, hedgeAfterMs = 300, minGapMs = 0)
+        server.enqueue(MockResponse().setHeadersDelay(2, TimeUnit.SECONDS).setBody("late"))
+        server.enqueue(MockResponse().setBody("quick"))
+        val started = System.nanoTime()
+        assertEquals("quick", hedging.fetch(url(), Layout.TV))
+        val tookMs = (System.nanoTime() - started) / 1_000_000
+        assertTrue("took ${tookMs} ms", tookMs < 1_500)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test fun aVideoPageIsRequestedThreeTimesAtOnce_andTheFirstAnswerWins() = runBlocking {
+        val hedging = SiteClient(maxAttempts = 1, retryDelayMs = 1, hedgeAfterMs = 10_000, minGapMs = 0)
+        val calls = java.util.concurrent.atomic.AtomicInteger(0)
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse =
+                if (calls.getAndIncrement() < 2) MockResponse().setHeadersDelay(2, TimeUnit.SECONDS).setBody("late")
+                else MockResponse().setBody("quick")
+        }
+        val started = System.nanoTime()
+        assertEquals("quick", hedging.fetch(server.url("/view_video.php?viewkey=abc").toString(), Layout.DESKTOP))
+        val tookMs = (System.nanoTime() - started) / 1_000_000
+        assertTrue("took $tookMs ms", tookMs < 1_500)
+    }
+
+    @Test fun slowButAnsweringServer_isNotDoubled() = runBlocking {
+        val hedging = SiteClient(maxAttempts = 3, retryDelayMs = 1, hedgeAfterMs = 200, minGapMs = 0)
+        server.enqueue(MockResponse().setBody("slow body").setBodyDelay(900, TimeUnit.MILLISECONDS))
+        assertEquals("slow body", hedging.fetch(url(), Layout.TV))
+        assertEquals("a server that has begun to answer gets no second request", 1, server.requestCount)
     }
 
     @After fun tearDown() = server.shutdown()

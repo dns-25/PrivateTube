@@ -33,6 +33,7 @@ import com.privatetube.app.feature.rememberApp
 import com.privatetube.app.ui.ActionButton
 import com.privatetube.app.ui.AppColors
 import com.privatetube.app.ui.PagedGrid
+import com.privatetube.app.ui.ThinSpinner
 import com.privatetube.app.ui.VideoCard
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -76,7 +77,14 @@ fun HomeFeedSection(onOpenVideo: (String) -> Unit, requestFocusOnEnter: Boolean)
                 )
                 Text(stringResource(R.string.vpn_notice), fontSize = 16.sp, color = AppColors.TextSecondary)
             }
-            ActionButton(stringResource(R.string.refresh), vm::refresh)
+            // The button used to show nothing while the new list was being fetched (or failed to arrive), so it seemed dead.
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                when {
+                    state.refreshing -> ThinSpinner(size = 36.dp, color = AppColors.Accent)
+                    state.refreshFailed -> Text(stringResource(R.string.refresh_failed), fontSize = 18.sp, color = AppColors.Error)
+                }
+                ActionButton(stringResource(R.string.refresh), vm::refresh)
+            }
         }
         PagedGrid(
             state = state, columns = 3, onLoadMore = vm::loadMore, onRetry = vm::retry,

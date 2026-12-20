@@ -28,6 +28,29 @@ class PinTest {
         assertFalse(Pin.matches("1234", "zz:zz"))
     }
 
+    @Test fun everyOtherPinIsRejected() {
+        val record = Pin.record("5555")
+        for (n in 0..9999) {
+            val candidate = n.toString().padStart(4, '0')
+            assertEquals(candidate, candidate == "5555", Pin.matches(candidate, record))
+        }
+    }
+
+    @Test fun leavingTheAppLocksItAgain_onlyTheAppsOwnRecreationKeepsItOpen() {
+        val state = com.privatetube.app.feature.pin.PinState
+        state.unlocked = true
+        // Leaving (also when the system re-creates the screen on its own): locked.
+        if (!state.consumeKeepUnlocked()) state.lock()
+        assertFalse(state.unlocked)
+        // The language change in Settings re-creates the screen on purpose: that one stop keeps it open, once.
+        state.unlocked = true
+        state.keepUnlockedForRecreate()
+        if (!state.consumeKeepUnlocked()) state.lock()
+        assertTrue(state.unlocked)
+        if (!state.consumeKeepUnlocked()) state.lock()
+        assertFalse(state.unlocked)
+    }
+
     @Test fun fontSizesDefaultToMediumAndLargeIsTheOriginalSize() {
         assertEquals(FontSize.Medium, FontSize.fromId(null))
         assertEquals(FontSize.Medium, FontSize.fromId(99))

@@ -191,6 +191,74 @@ class ContentRepositoryTest {
         // An empty page of the last source ends the feed.
         assertEquals(false, repo.recommended(page = 5).hasMore)
     }
+    @Test fun aClosedConnectionOnALaterPageEndsTheListInsteadOfFailingForEver() = runTest {
+        // The site does this at page 57 of the hot list: no answer, the connection is just closed.
+        val repo = ContentRepository(PageFetcher { url, _ ->
+            if (url.contains("page=")) throw SiteException.NoConnection(dropped = true) else tvList
+        })
+        val page = repo.videos("/video?o=ht", page = 57)
+        assertTrue(page.items.isEmpty())
+        assertEquals(false, page.hasMore)
+        assertTrue(repo.videos("/video?o=ht", page = 1).items.isNotEmpty())
+    }
+
+    @Test fun aClosedConnectionOnTheFirstPageIsARealFailure() = runTest {
+        val repo = ContentRepository(PageFetcher { _, _ -> throw SiteException.NoConnection(dropped = true) })
+        try { repo.videos("/video?o=ht", page = 1); fail() } catch (e: SiteException.NoConnection) { /* expected */ }
+    }
+
+    @Test fun noNetworkAtAllIsStillAnErrorOnALaterPage() = runTest {
+        val repo = ContentRepository(PageFetcher { _, _ -> throw SiteException.NoConnection() })
+        try { repo.videos("/video?o=ht", page = 5); fail() } catch (e: SiteException.NoConnection) { /* expected */ }
+    }
+
+    @Test fun theFeedGoesOnWithMostViewedWhenTheHotListEndsByClosingTheConnection() = runTest {
+        val hot = "https://www.pornhub.com/video?o=ht"
+        val popular = "https://www.pornhub.com/video?o=mv"
+        val pages = mapOf("https://www.pornhub.com/" to tvList, hot to tvList, popular to tvList)
+        val base = FakeFetcher(pages = pages, default = "<html><body></body></html>")
+        val repo = ContentRepository(PageFetcher { url, layout ->
+            if (url.startsWith("$hot&page=")) throw SiteException.NoConnection(dropped = true)
+            base.fetch(url, layout)
+        })
+        repo.recommended()
+        repo.recommended(page = 2)
+        val third = repo.recommended(page = 3)
+        assertTrue("the feed must not stop at the end of the hot list", third.items.isNotEmpty() && third.hasMore)
+    }
+
+    @Test fun refreshShowsOtherVideos_theFeedStartsFromAnotherPageOfTheHotList() = runTest {
+        val fetcher = FakeFetcher(default = tvList)
+        val repo = ContentRepository(fetcher)
+        repo.recommended()                         // the first visit: the home page
+        fetcher.calls.clear()
+        repo.recommended(page = 1, force = true)   // refresh
+        val hotCalls = fetcher.calls.map { it.first }.filter { it.contains("o=ht") }
+        assertEquals("a refresh reads a page of the hot list", 1, hotCalls.size)
+        // The next page of the feed follows that page, not the start of the list.
+        val startPage = Regex("""page=(\d+)""").find(hotCalls.single())?.groupValues?.get(1)?.toInt() ?: 1
+        fetcher.calls.clear()
+        repo.recommended(page = 2)
+        val next = fetcher.calls.map { it.first }.single { it.contains("o=ht") }
+        assertTrue(next.endsWith("page=${startPage + 1}"))
+    }
+
+    @Test fun modelsAreAlwaysReadFromTheDesktopPage_theTvPageIsOnlyAFallback() = runTest {
+        val fetcher = FakeFetcher(default = Fixtures.read("ranked_stars.html"))
+        val page = ContentRepository(fetcher).stars()
+        assertEquals(listOf(Layout.DESKTOP), fetcher.calls.map { it.second })
+        assertEquals(listOf("first-sample", "second-sample"), page.items.map { it.slug })
+
+        // The desktop page without a list (the site changed it): the TV page is asked for.
+        val layouts = mutableListOf<Layout>()
+        val fallback = ContentRepository(PageFetcher { _, layout ->
+            layouts += layout
+            if (layout == Layout.DESKTOP) "<html><body>no list</body></html>" else Fixtures.read("stars.html")
+        }).stars()
+        assertEquals(listOf(Layout.DESKTOP, Layout.TV), layouts)
+        assertTrue(fallback.items.isNotEmpty())
+    }
+
     @Test fun workingRecommendationsKeepTheirOwnPages() = runTest {
         val rec = "https://www.pornhub.com/recommended"
         val fetcher = FakeFetcher(pages = mapOf(rec to tvList, "$rec?page=2" to tvList))

@@ -16,7 +16,7 @@ class ListParsersTest {
         // 3 real cards; the promo link is outside ul.sectionContent, the duplicate card is merged, "dup" has no thumb/duration.
         assertTrue(items.none { it.viewKey == "promo000000001" })
         assertEquals(items.map { it.viewKey }.distinct(), items.map { it.viewKey })
-        val first = items.first { it.viewKey == "samplekey00001" }
+        val first = items.first { it.viewKey == "6aec722848c4d" }
         assertEquals("Sample title 1", first.title)
         assertEquals("15:02", first.duration)
         assertNotNull(first.thumbUrl)
@@ -26,7 +26,7 @@ class ListParsersTest {
     @Test
     fun tvVideoList_keepsOrderOfTheSite() {
         val keys = VideoListParser.parse(Fixtures.read("tv_video_list.html")).map { it.viewKey }
-        assertEquals("samplekey00001", keys.first())
+        assertEquals("6aec722848c4d", keys.first())
         assertEquals(3, keys.take(3).size)
     }
 
@@ -122,6 +122,28 @@ class ListParsersTest {
         assertEquals("22", stars[0].rank)
         assertNull(stars[1].rank)
         assertEquals("https://example.test/s2.jpg", stars[1].thumbUrl)
+    }
+
+    @Test
+    fun anAdvertisingLineWithAVideoLinkIsNotAVideoCard() {
+        val banner = """<div id="welcome"><p><a title="https://www.pornhub.com/view_video.php?viewkey=promo0000001" href="https://www.pornhub.com/view_video.php?viewkey=promo0000001"><strong>Ad</strong></a> text</p></div>"""
+        // A page with no list at all (the "recommended" page of a visitor): nothing, not the banner's link.
+        assertEquals(emptyList<Any>(), VideoListParser.parse("<html><body>$banner<h1>Recommended</h1></body></html>"))
+        // A page with a list: only the list's cards.
+        val list = """<ul class="sectionContent"><li><a href="/view_video.php?viewkey=real00000001" title="Real video"><img src="https://example.test/t.jpg"></a><var class="duration">10:00</var></li></ul>"""
+        val items = VideoListParser.parse("<html><body>$banner$list</body></html>")
+        assertEquals(listOf("real00000001"), items.map { it.viewKey })
+    }
+
+    @Test
+    fun desktopRankedList_isReadWithPicturesAndRanks_andOtherListsAreSkipped() {
+        val stars = StarParser.parse(Fixtures.read("ranked_stars.html"))
+        assertEquals(listOf("first-sample", "second-sample"), stars.map { it.slug })
+        assertEquals(listOf("/model/first-sample/videos", "/pornstar/second-sample/videos"), stars.map { it.path })
+        assertEquals("First Sample", stars[0].name)
+        assertEquals("1", stars[0].rank)
+        assertEquals("https://example.test/r1.jpg", stars[0].thumbUrl)
+        assertEquals("https://example.test/r2.jpg", stars[1].thumbUrl)
     }
 
     @Test

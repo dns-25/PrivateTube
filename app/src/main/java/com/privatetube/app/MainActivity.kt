@@ -71,14 +71,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The exemption of a deliberate re-creation lasts only until the new screen is shown.
+        PinState.consumeKeepUnlocked()
+    }
+
     override fun onStop() {
         super.onStop()
-        // Leaving the app (Home, TV off) locks it again when a PIN is set. A rotation/re-creation does not count.
-        if (!isChangingConfigurations) {
-            PinState.lock()
-            // Leaving the app (BACK, HOME, TV off): previews of videos do not stay on the disk.
-            (application as PrivateTubeApplication).clearVideoPreviews()
-        }
+        // Leaving the app (Home, TV off) locks it again when a PIN is set. Only the re-creation that the app itself
+        // asks for (the language change in Settings) is exempt. A system configuration change (a TV box switching
+        // its display mode or density when Home is pressed) used to count as "not leaving" and left the app open.
+        if (!PinState.consumeKeepUnlocked()) PinState.lock()
+        // Leaving the app (BACK, HOME, TV off): previews of videos do not stay on the disk.
+        if (!isChangingConfigurations) (application as PrivateTubeApplication).clearVideoPreviews()
     }
 }
 

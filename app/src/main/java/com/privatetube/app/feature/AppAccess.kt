@@ -38,6 +38,7 @@ fun Throwable.userMessage(): String {
             in 500..599 -> app.getString(R.string.err_http_5xx, code)
             else -> app.getString(R.string.err_http_other, code)
         }
+        is SiteException.RateLimited -> app.getString(R.string.err_http_429)
         is SiteException.EmptyResponse -> app.getString(R.string.err_empty)
         is SiteException.ParseFailed -> app.getString(R.string.err_parse)
         else -> app.getString(R.string.err_unexpected, javaClass.simpleName)

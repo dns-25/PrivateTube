@@ -1,9 +1,14 @@
 package com.privatetube.app.core.network
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -16,13 +21,23 @@ import java.util.concurrent.TimeUnit
  * from the exception type (see `userMessage()`), so it follows the app language.
  */
 sealed class SiteException(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class NoConnection(cause: Throwable? = null) : SiteException("No internet connection", cause)
+    /** [dropped]: the server was reached but closed the connection without an answer (not "no network at all"). */
+    class NoConnection(cause: Throwable? = null, val dropped: Boolean = false) : SiteException("No internet connection", cause)
     class Timeout(cause: Throwable? = null) : SiteException("Server did not respond", cause)
     class Http(val code: Int) : SiteException("HTTP $code")
     class EmptyResponse : SiteException("Empty response")
+    /**
+     * The site answered a burst of requests with a short script page instead of the content (HTTP 200, about 1.5 KB,
+     * a "Loading..." page that computes a cookie and reloads). The app does not run it: it waits and asks again slower.
+     */
+    class RateLimited : SiteException("Too many requests: the site sent its waiting page")
     /** The page loaded but did not contain what the parser expects: the site's markup probably changed. */
     class ParseFailed(what: String) : SiteException("Could not parse: $what")
 }
+
+/** The site's waiting page: tiny, with the script that computes a cookie. Real pages are tens of kilobytes. */
+internal fun isWaitingPage(body: String): Boolean =
+    body.length < 6_000 && body.contains("leastFactor") && body.contains("document.cookie")
 
 /** Fetches raw page text. An interface so repositories can be tested without a network. */
 fun interface PageFetcher {
@@ -40,20 +55,113 @@ class SiteClient(
     private val maxAttempts: Int = 3,
     private val retryDelayMs: Long = 600,
     clientOverride: OkHttpClient? = null,
+    private val hedgeAfterMs: Long = 2_000,
+    /** The least time between two requests to the site; the list pages of a fast scroll used to come in a burst. */
+    private val minGapMs: Long = 700,
+    /** How long every request waits after the site has answered with its waiting page. */
+    private val coolDownMs: Long = 6_000,
 ) : PageFetcher {
 
+    private val paceLock = Any()
+    private var nextSlotNs = 0L
+
+    /** Waits for this request's turn: requests start at least [minGapMs] apart, and none during a cool-down. */
+    private suspend fun pace() {
+        val waitNs = synchronized(paceLock) {
+            val now = System.nanoTime()
+            val slot = maxOf(now, nextSlotNs)
+            nextSlotNs = slot + minGapMs * 1_000_000
+            slot - now
+        }
+        if (waitNs > 0) delay(waitNs / 1_000_000)
+    }
+
+    private fun coolDown() {
+        synchronized(paceLock) { nextSlotNs = maxOf(nextSlotNs, System.nanoTime() + coolDownMs * 1_000_000) }
+    }
+
     val http: OkHttpClient = clientOverride ?: OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
+        // One request per connection (no HTTP/2 multiplexing): a stalled connection then holds up only its own request,
+        // and a second copy of a slow request really gets a connection of its own.
+        .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
+        .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .callTimeout(30, TimeUnit.SECONDS)
         .followRedirects(true)
         .build()
 
-    override suspend fun fetch(url: String, layout: Layout): String = withContext(Dispatchers.IO) {
+    /**
+     * The client of the video player. Pages must finish within [callTimeout]; a video segment or a long file may take
+     * longer on a slow link, and cutting it off after 30 seconds would stop the picture.
+     */
+    val playerHttp: OkHttpClient by lazy {
+        // A playlist or a segment that gets no answer is asked for again on a fresh connection (see HedgingInterceptor).
+        // Playlists (small, and the picture cannot start without them) are asked for three times at once; anything
+        // else waits a few seconds before a copy is sent.
+        val hedging = HedgingInterceptor(listOf(2_500L, 5_000L)) { it.encodedPath.endsWith(".m3u8") }
+        http.newBuilder().callTimeout(0, TimeUnit.SECONDS).addInterceptor(hedging).build().also(hedging::attach)
+    }
+
+    /**
+     * A request that has not been answered after [hedgeAfterMs] gets a second, identical one next to it; whichever
+     * delivers first wins and the other is cancelled. A connection that hangs (a VPN dropping the first packets)
+     * otherwise costs the whole connect timeout, and a video or a page then took 10-15 seconds instead of one or two.
+     * Only slow requests are doubled; a 4xx answer is final at once.
+     */
+    override suspend fun fetch(url: String, layout: Layout): String = coroutineScope {
+        val result = CompletableDeferred<String>()
+        val failed = AtomicInteger(0)
+        val started = AtomicInteger(0)
+        val track = Tracking()
+        // hedgeAfterMs <= 0: no extra requests (the tests of the plain behaviour use that). Otherwise up to three run
+        // side by side: the first at once, the others after one and two hedge intervals if nothing has answered yet.
+        val attempts = if (hedgeAfterMs > 0) 3 else 1
+        // A video's own page is what the viewer is waiting for with nothing else on the screen: all three requests
+        // go out at once and the first answer is used.
+        val step = if (url.contains("viewkey=")) 0L else hedgeAfterMs
+        val jobs = (0 until attempts).map { index ->
+            launch {
+                if (index > 0) {
+                    delay(step * index)
+                    // A server that has started to answer is only slow: a second copy of a large page would take
+                    // half of the bandwidth from the first. Hedging is for requests that get no answer at all.
+                    if (track.responding.get()) return@launch
+                }
+                started.incrementAndGet()
+                try {
+                    result.complete(fetchWithRetries(url, layout, track))
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A chain has already tried everything (with its own retries): when every chain that was started
+                    // has failed there is nothing left to wait for.
+                    val final = (e is SiteException.Http && e.code < 500) || failed.incrementAndGet() >= started.get()
+                    if (final) result.completeExceptionally(e)
+                }
+            }
+        }
+        try {
+            result.await()
+        } finally {
+            jobs.forEach { it.cancel() }
+            // The blocking calls do not notice the cancelled coroutines; the loser is stopped here.
+            track.calls.forEach { it.cancel() }
+        }
+    }
+
+    /** What the parallel attempts of one [fetch] share. */
+    private class Tracking {
+        val responding = AtomicBoolean(false)
+        val calls = java.util.concurrent.ConcurrentLinkedQueue<okhttp3.Call>()
+    }
+
+    private suspend fun fetchWithRetries(url: String, layout: Layout, track: Tracking): String = withContext(Dispatchers.IO) {
         var lastError: SiteException? = null
         repeat(maxAttempts) { attempt ->
             try {
-                return@withContext executeOnce(url, layout)
+                // Opening a video must not queue behind list pages that are waiting for their turn.
+                if (!url.contains("viewkey=")) pace()
+                return@withContext executeOnce(url, layout, track)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SiteException) {
@@ -65,7 +173,7 @@ class SiteClient(
         throw lastError ?: SiteException.Timeout()
     }
 
-    private fun executeOnce(url: String, layout: Layout): String {
+    private fun executeOnce(url: String, layout: Layout, track: Tracking): String {
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", layout.userAgent)
@@ -73,10 +181,17 @@ class SiteClient(
             .header("Accept-Language", SiteConfig.ACCEPT_LANGUAGE)
             .build()
         try {
-            http.newCall(request).execute().use { response ->
+            val call = http.newCall(request)
+            track.calls.add(call)
+            call.execute().use { response ->
+                track.responding.set(true)
                 if (!response.isSuccessful) throw SiteException.Http(response.code)
                 val body = response.body?.string().orEmpty()
                 if (body.isBlank()) throw SiteException.EmptyResponse()
+                if (isWaitingPage(body)) {
+                    coolDown()
+                    throw SiteException.RateLimited()
+                }
                 return body
             }
         } catch (e: SiteException) {
@@ -85,8 +200,13 @@ class SiteClient(
             throw SiteException.NoConnection(e)
         } catch (e: SocketTimeoutException) {
             throw SiteException.Timeout(e)
-        } catch (e: IOException) {
+        } catch (e: java.net.ConnectException) {
             throw SiteException.NoConnection(e)
+        } catch (e: java.net.NoRouteToHostException) {
+            throw SiteException.NoConnection(e)
+        } catch (e: IOException) {
+            // Reset, closed early, TLS cut off: the site was reached and ended the conversation.
+            throw SiteException.NoConnection(e, dropped = true)
         }
     }
 }

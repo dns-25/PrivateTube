@@ -34,6 +34,8 @@
 
     <string name="refresh">更新</string>
 
+    <string name="refresh_failed"></string>
+
     <string name="categories_empty">カテゴリが見つかりません</string>
     <string name="channels_empty">チャンネルが見つかりません</string>
     <string name="stars_empty">モデルが見つかりません</string>
@@ -50,6 +52,7 @@
     <string name="settings_clear_cache">ページと画像のキャッシュを消去</string>
     <string name="about_title">このアプリについて</string>
     <string name="about_text">非公式クライアントです。データは配信元サイトから直接読み込まれ、端末内で処理されます。サイトの構成が変わると、アプリを更新するまで一部の画面が開けなくなることがあります。\nお気に入り、登録チャンネル、履歴、再生位置はこの端末にのみ保存され、同期されません。サイトのアカウントへのログインには対応していません。有料コンテンツは再生できません。</string>
+    <string name="about_version">バージョン: %1$s</string>
 
     <string name="fav_add">お気に入りに追加</string>
     <string name="fav_remove">お気に入りから削除</string>

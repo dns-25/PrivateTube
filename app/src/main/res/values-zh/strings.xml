@@ -34,6 +34,8 @@
 
     <string name="refresh">刷新</string>
 
+    <string name="refresh_failed"></string>
+
     <string name="categories_empty">未找到分类</string>
     <string name="channels_empty">未找到频道</string>
     <string name="stars_empty">未找到模特</string>
@@ -50,6 +52,7 @@
     <string name="settings_clear_cache">清除页面和图片缓存</string>
     <string name="about_title">关于</string>
     <string name="about_text">非官方客户端：数据直接从来源网站加载，并在设备上解析。如果网站改版，在应用更新之前部分栏目可能无法打开。\n收藏、订阅、历史记录和播放进度仅保存在本设备上，不会同步。不支持登录网站账号。无法播放付费内容。</string>
+    <string name="about_version">版本：%1$s</string>
 
     <string name="fav_add">加入收藏</string>
     <string name="fav_remove">取消收藏</string>

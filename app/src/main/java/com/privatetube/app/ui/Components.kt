@@ -353,6 +353,16 @@ fun <T : Any> PagedGrid(
                 }
             }
 
+            // A finished refresh shows the new list from its first row, wherever the old one was scrolled to.
+            var wasRefreshing by remember { mutableStateOf(false) }
+            LaunchedEffect(state.refreshing) {
+                if (wasRefreshing && !state.refreshing && !state.refreshFailed) {
+                    gridState.scrollToItem(0)
+                    lastIndex = 0
+                    lastKey = ""
+                }
+                wasRefreshing = state.refreshing
+            }
             // Load the next page while the user is still several rows away from the end, so the list never seems to end.
             LaunchedEffect(lastIndex, state.items.size) {
                 if (lastIndex >= state.items.size - columns * 8) onLoadMore()
@@ -364,19 +374,46 @@ fun <T : Any> PagedGrid(
             // Pictures are fetched a few rows ahead of the screen, row after row.
             if (thumbOf != null) {
                 val context = LocalContext.current
-                LaunchedEffect(state.items.size) {
-                    snapshotFlow { gridState.firstVisibleItemIndex }.collectLatest { first ->
-                        coroutineScope {
-                            val end = minOf(state.items.size, first + columns * 6)
-                            for (i in first until end) {
-                                val url = thumbOf(state.items[i]) ?: continue
-                                launch { Thumbs.load(context, url, i, permanentThumbs) }
+                val itemsNow by androidx.compose.runtime.rememberUpdatedState(state.items)
+                LaunchedEffect(Unit) {
+                    // The tiles on screen load their own pictures (a slow one gets extra copies, see ImageCaches).
+                    // The 5 rows below them are started in advance with the same rules; only when those have
+                    // arrived (or given up after a while) do the next 5 rows start, as plain low-priority requests,
+                    // so pictures nobody looks at yet never take speed from the ones that are about to be seen.
+                    // Rows go one by one with a short pause; scrolling restarts the walk from the new position.
+                    val jobs = HashMap<String, kotlinx.coroutines.Deferred<*>>()
+                    snapshotFlow {
+                        (gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to itemsNow.size
+                    }.collectLatest { (lastVisible, size) ->
+                        if (lastVisible < 0) return@collectLatest
+                        suspend fun walk(from: Int, to: Int, low: Boolean): List<kotlinx.coroutines.Deferred<*>> {
+                            val near = ArrayList<kotlinx.coroutines.Deferred<*>>()
+                            var i = from
+                            while (i < to) {
+                                val rowEnd = minOf(to, i + columns)
+                                var started = false
+                                while (i < rowEnd) {
+                                    val url = thumbOf(itemsNow[i])
+                                    if (url != null) {
+                                        val job = jobs[url] ?: Thumbs.prefetch(context, url, permanentThumbs, low).also {
+                                            jobs[url] = it; started = true
+                                        }
+                                        near.add(job)
+                                    }
+                                    i++
+                                }
+                                if (started) delay(150)
                             }
+                            return near
                         }
+                        val first = minOf(size, lastVisible + 1 + columns * 5)
+                        val last = minOf(size, lastVisible + 1 + columns * 10)
+                        val firstRows = walk(lastVisible + 1, first, low = false)
+                        kotlinx.coroutines.withTimeoutOrNull(12_000) { firstRows.forEach { it.join() } }
+                        walk(first, last, low = true)
                     }
                 }
             }
-
             Column(modifier.fillMaxSize()) {
                 InstantScrolling {
                     LazyVerticalGrid(
@@ -395,12 +432,10 @@ fun <T : Any> PagedGrid(
                                     pendingFocus = false
                                 }
                             }
-                            WithThumbPriority(index) {
-                                itemContent(item, Modifier.focusRequester(requester)) {
-                                    if (!pendingFocus || index == target) {
-                                        lastIndex = index
-                                        lastKey = key(item).toString()
-                                    }
+                            itemContent(item, Modifier.focusRequester(requester)) {
+                                if (!pendingFocus || index == target) {
+                                    lastIndex = index
+                                    lastKey = key(item).toString()
                                 }
                             }
                         }

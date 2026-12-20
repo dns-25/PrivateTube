@@ -34,6 +34,8 @@
 
     <string name="refresh">Aktualisieren</string>
 
+    <string name="refresh_failed"></string>
+
     <string name="categories_empty">Keine Kategorien gefunden</string>
     <string name="channels_empty">Keine Kanäle gefunden</string>
     <string name="stars_empty">Keine Models gefunden</string>
@@ -50,6 +52,7 @@
     <string name="settings_clear_cache">Seiten- und Bildcache leeren</string>
     <string name="about_title">Über die App</string>
     <string name="about_text">Inoffizieller Client: Die Daten werden direkt von der Quell-Website geladen und auf dem Gerät verarbeitet. Wenn die Website ihren Aufbau ändert, lassen sich manche Bereiche bis zu einem Update der App eventuell nicht öffnen.\nFavoriten, Abos, Verlauf und Wiedergabepositionen werden nur auf diesem Gerät gespeichert und nicht synchronisiert. Eine Anmeldung bei der Website wird nicht unterstützt. Bezahlinhalte werden nicht abgespielt.</string>
+    <string name="about_version">Version: %1$s</string>
 
     <string name="fav_add">Zu Favoriten hinzufügen</string>
     <string name="fav_remove">Aus Favoriten entfernen</string>

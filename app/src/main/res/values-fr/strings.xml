@@ -34,6 +34,8 @@
 
     <string name="refresh">Actualiser</string>
 
+    <string name="refresh_failed"></string>
+
     <string name="categories_empty">Aucune catégorie trouvée</string>
     <string name="channels_empty">Aucune chaîne trouvée</string>
     <string name="stars_empty">Aucun modèle trouvé</string>
@@ -50,6 +52,7 @@
     <string name="settings_clear_cache">Vider le cache des pages et des images</string>
     <string name="about_title">À propos</string>
     <string name="about_text">Client non officiel : les données sont chargées directement depuis le site source et traitées sur l’appareil. Si le site change sa mise en page, certaines sections peuvent ne plus s’ouvrir jusqu’à la mise à jour de l’application.\nLes favoris, les abonnements, l’historique et les positions de lecture ne sont conservés que sur cet appareil et ne sont pas synchronisés. La connexion à un compte du site n’est pas prise en charge. Le contenu payant n’est pas lu.</string>
+    <string name="about_version">Version : %1$s</string>
 
     <string name="fav_add">Ajouter aux favoris</string>
     <string name="fav_remove">Retirer des favoris</string>

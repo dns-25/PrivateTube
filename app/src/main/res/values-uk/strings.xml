@@ -38,6 +38,7 @@
 
     <!-- home -->
     <string name="refresh">Оновити</string>
+    <string name="refresh_failed"></string>
 
     <!-- browse -->
     <string name="categories_empty">Категорії не знайдено</string>
@@ -57,6 +58,7 @@
     <string name="settings_clear_cache">Очистити кеш сторінок і зображень</string>
     <string name="about_title">Про застосунок</string>
     <string name="about_text">Неофіційний клієнт: дані завантажуються просто з сайту-джерела та розбираються на пристрої. Якщо сайт змінить верстку, частина розділів може перестати відкриватися до оновлення застосунку.\nОбране, підписки, історія та позиції перегляду зберігаються лише на цьому пристрої й нікуди не синхронізуються. Вхід в акаунт сайту не підтримується. Платний вміст не відтворюється.</string>
+    <string name="about_version">Версія: %1$s</string>
 
     <!-- details -->
     <string name="fav_add">В обране</string>

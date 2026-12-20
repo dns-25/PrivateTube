@@ -26,6 +26,9 @@ object ParsingRules {
         "ul.latestThumbDesign", // a model without those sections
     )
 
+    /** The advertising line above a list (a sentence with a link to a video); it is removed before reading cards. */
+    const val PROMO_BANNER = "#welcome"
+
     val DURATION = Regex("""\b\d{1,2}(?::\d{2}){1,2}\b""")
     val THUMB_ATTRS = listOf("data-image", "data-mediumthumb", "data-src", "data-thumb_url", "src")
     /** The title link of a card, where the picture link itself carries no title. */
@@ -51,6 +54,11 @@ object ParsingRules {
     const val CHANNEL_LIST_PATH = "/channels?o=rk"
 
     // ---- pornstars ------------------------------------------------------------------------------------
+    /**
+     * The ranked list of the desktop page (`/pornstars`): every entry has a picture, a rank and a link to a model or
+     * a pornstar. The page has other lists with the same card class (a menu, a slider); only this one is read.
+     */
+    const val STAR_ITEM_RANKED = "#popularPornstars > li.performerCard"
     const val STAR_ITEM_TV = "li[data-url^=/pornstar/]"
     /** The main list; the page also has a slider of trending names, which is skipped. */
     const val STAR_ITEM = "#pornstarListSection > li"

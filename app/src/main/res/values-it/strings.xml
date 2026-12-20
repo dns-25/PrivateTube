@@ -34,6 +34,8 @@
 
     <string name="refresh">Aggiorna</string>
 
+    <string name="refresh_failed"></string>
+
     <string name="categories_empty">Nessuna categoria trovata</string>
     <string name="channels_empty">Nessun canale trovato</string>
     <string name="stars_empty">Nessuna modella trovata</string>
@@ -50,6 +52,7 @@
     <string name="settings_clear_cache">Svuota la cache di pagine e immagini</string>
     <string name="about_title">Informazioni</string>
     <string name="about_text">Client non ufficiale: i dati vengono caricati direttamente dal sito di origine ed elaborati sul dispositivo. Se il sito cambia struttura, alcune sezioni potrebbero non aprirsi fino all’aggiornamento dell’app.\nPreferiti, iscrizioni, cronologia e punti di riproduzione restano solo su questo dispositivo e non vengono sincronizzati. L’accesso a un account del sito non è supportato. I contenuti a pagamento non vengono riprodotti.</string>
+    <string name="about_version">Versione: %1$s</string>
 
     <string name="fav_add">Aggiungi ai preferiti</string>
     <string name="fav_remove">Rimuovi dai preferiti</string>

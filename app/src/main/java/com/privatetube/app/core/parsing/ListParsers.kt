@@ -19,10 +19,16 @@ private fun Element.thumb(): String? {
 
 private fun String?.clean(): String? = this?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
 
+/** A title that is an address is no title: some links carry their own URL as the title. */
+private fun String?.realTitle(): String? = clean()?.takeUnless { it.startsWith("http://") || it.startsWith("https://") }
+
 /** Parses video cards from both the TV layout and the desktop layout. Returns an empty list for pages without videos. */
 object VideoListParser {
     fun parse(html: String, scopes: List<String> = ParsingRules.TV_LIST_SCOPES): List<VideoItem> {
         val doc = Jsoup.parse(html, SiteConfig.BASE_URL)
+        // The site puts an advertising line above the list from time to time, with a link to a video whose title is
+        // its own address. It is not a card: taken for one it was the only "video" of a page with no list.
+        doc.select(ParsingRules.PROMO_BANNER).remove()
         val roots = scopes.firstNotNullOfOrNull { sel -> doc.select(sel).takeIf { it.isNotEmpty() } }
             ?: listOf(doc.body())
         val byKey = LinkedHashMap<String, VideoItem>()
@@ -30,11 +36,11 @@ object VideoListParser {
             for (anchor in root.select("a[href*=viewkey=]")) {
                 val key = ParsingRules.VIEW_KEY.find(anchor.attr("href"))?.groupValues?.get(1) ?: continue
                 val card = anchor.closest("li") ?: anchor.parent() ?: anchor
-                val title = (anchor.attr("title").clean()
+                val title = (anchor.attr("title").realTitle()
                     // Before the looser rule below: a wrapper of the title also holds the uploader and the views.
-                    ?: card.selectFirst(ParsingRules.CARD_TITLE_LINK)?.text().clean()
-                    ?: card.selectFirst("[class*=title]")?.text().clean()
-                    ?: card.selectFirst("img")?.attr("alt").clean()) ?: continue
+                    ?: card.selectFirst(ParsingRules.CARD_TITLE_LINK)?.text().realTitle()
+                    ?: card.selectFirst("[class*=title]")?.text().realTitle()
+                    ?: card.selectFirst("img")?.attr("alt").realTitle()) ?: continue
                 val thumb = card.thumb() ?: anchor.thumb()
                 val duration = card.select("[class*=duration]")
                     .firstNotNullOfOrNull { ParsingRules.DURATION.find(it.text())?.value }
@@ -161,8 +167,34 @@ object ChannelParser {
 
 object StarParser {
     fun parse(html: String): List<StarItem> {
+        // The desktop page is about 1 MB and the list a small part of it: only the list is handed to the HTML parser,
+        // which a weak TV box would otherwise spend a noticeable second on.
+        val ranked = rankedSlice(html)?.let { parseRanked(Jsoup.parse(it, SiteConfig.BASE_URL)) }.orEmpty()
+        if (ranked.isNotEmpty()) return ranked
         val doc = Jsoup.parse(html, SiteConfig.BASE_URL)
-        return parseTv(doc).ifEmpty { parseSite(doc) }
+        // The older layouts follow.
+        return parseRanked(doc).ifEmpty { parseSite(doc) }.ifEmpty { parseTv(doc) }
+    }
+
+    private fun rankedSlice(html: String): String? {
+        val id = html.indexOf("id=\"popularPornstars\"").takeIf { it >= 0 } ?: return null
+        val start = html.lastIndexOf("<ul", id).takeIf { it >= 0 } ?: return null
+        val end = html.indexOf("</ul>", id).takeIf { it >= 0 } ?: return null
+        return html.substring(start, end + "</ul>".length)
+    }
+
+    private fun parseRanked(doc: Element): List<StarItem> {
+        val seen = LinkedHashMap<String, StarItem>()
+        for (li in doc.select(ParsingRules.STAR_ITEM_RANKED)) {
+            val link = li.selectFirst("a[href]") ?: continue
+            val match = ParsingRules.PERFORMER_PATH.find(link.attr("href")) ?: continue
+            val (kind, slug) = match.destructured
+            val name = li.selectFirst("img")?.attr("alt").clean()
+                ?: li.selectFirst(".modelName")?.text().clean() ?: continue
+            val rank = li.selectFirst(".rank_number")?.text().clean()
+            seen.putIfAbsent(slug, StarItem(slug, name, "/$kind/$slug/videos", li.thumb(), rank))
+        }
+        return seen.values.toList()
     }
 
     private fun parseTv(doc: Element): List<StarItem> {
