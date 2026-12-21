@@ -83,6 +83,7 @@
     <string name="pin_enter_new">新しいPINコードを入力（4桁）</string>
     <string name="pin_repeat_new">新しいPINコードをもう一度入力</string>
     <string name="pin_wrong">PINコードが違います</string>
+    <string name="pin_locked">試行回数が多すぎます。あと %1$s お待ちください</string>
     <string name="pin_mismatch">コードが一致しません。もう一度お試しください</string>
     <string name="player_back_again">もう一度「戻る」を押すと終了します</string>
     <string name="player_hint_menu">"  ·  ▲ メニュー（%1$s）"</string>

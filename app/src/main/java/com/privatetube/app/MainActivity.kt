@@ -105,6 +105,7 @@ private fun AppRoot(onExit: () -> Unit) {
     val confirmed by app.userData.ageConfirmed.map<Boolean, Boolean?> { it }.collectAsState(initial = null)
     val pinRecord by app.userData.pinRecord.map<String, String?> { it }.collectAsState(initial = null)
     val fontSize by app.userData.fontSize.map<FontSize, FontSize?> { it }.collectAsState(initial = null)
+    val lockedUntil by app.userData.pinLockedUntil.collectAsState(initial = 0L)
 
     val size = fontSize
     val pin = pinRecord
@@ -120,6 +121,7 @@ private fun AppRoot(onExit: () -> Unit) {
         when {
             pin.isNotEmpty() && !PinState.unlocked -> PinLockScreen(
                 verify = { app.userData.checkPin(it) },
+                lockedUntil = lockedUntil,
                 onUnlocked = { PinState.unlocked = true },
                 onExit = onExit,
             )

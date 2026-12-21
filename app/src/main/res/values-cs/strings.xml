@@ -83,6 +83,7 @@
     <string name="pin_enter_new">Zadejte nový PIN (4 číslice)</string>
     <string name="pin_repeat_new">Zopakujte nový PIN</string>
     <string name="pin_wrong">Nesprávný PIN</string>
+    <string name="pin_locked">Příliš mnoho pokusů, zkuste to znovu za: %1$s</string>
     <string name="pin_mismatch">Kódy se neshodují. Zkuste to znovu</string>
     <string name="player_back_again">Dalším stisknutím „Zpět“ ukončíte</string>
     <string name="player_hint_menu">"  ·  ▲ nabídka (%1$s)"</string>

@@ -83,6 +83,7 @@
     <string name="pin_enter_new">Voer een nieuwe pincode in (4 cijfers)</string>
     <string name="pin_repeat_new">Herhaal de nieuwe pincode</string>
     <string name="pin_wrong">Onjuiste pincode</string>
+    <string name="pin_locked">Te veel pogingen, probeer het opnieuw over: %1$s</string>
     <string name="pin_mismatch">De codes komen niet overeen. Probeer het opnieuw</string>
     <string name="player_back_again">Druk nogmaals op “Terug” om af te sluiten</string>
     <string name="player_hint_menu">"  ·  ▲ menu (%1$s)"</string>

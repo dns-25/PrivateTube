@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.privatetube.app.domain.Author
@@ -40,6 +41,8 @@ class UserDataStore(private val store: DataStore<Preferences>) {
         val QUALITY = intPreferencesKey("preferred_quality")
         val FONT_SIZE = intPreferencesKey("font_size")
         val PIN = stringPreferencesKey("pin")
+        val PIN_FAILS = intPreferencesKey("pin_fails")
+        val PIN_LOCK_UNTIL = longPreferencesKey("pin_lock_until")
         val SUBSCRIPTIONS = stringPreferencesKey("subscriptions")
     }
 
@@ -49,9 +52,38 @@ class UserDataStore(private val store: DataStore<Preferences>) {
 
     suspend fun setFontSize(size: FontSize) = store.edit { it[Keys.FONT_SIZE] = size.id }
 
-    suspend fun setPin(pin: String) = store.edit { it[Keys.PIN] = Pin.record(pin) }
-    suspend fun clearPin() = store.edit { it.remove(Keys.PIN) }
-    suspend fun checkPin(pin: String): Boolean = Pin.matches(pin, pinRecord.first())
+    suspend fun setPin(pin: String) = store.edit {
+        it[Keys.PIN] = Pin.record(pin)
+        it.remove(Keys.PIN_FAILS); it.remove(Keys.PIN_LOCK_UNTIL)
+    }
+    suspend fun clearPin() = store.edit {
+        it.remove(Keys.PIN); it.remove(Keys.PIN_FAILS); it.remove(Keys.PIN_LOCK_UNTIL)
+    }
+
+    /** When the PIN entry opens again (epoch milliseconds), or 0. See [PinLockout]. */
+    val pinLockedUntil: Flow<Long> = store.data.map { it[Keys.PIN_LOCK_UNTIL] ?: 0L }
+    /**
+     * Checks an entered PIN. While the entry is closed nothing is accepted (and nothing is counted). A wrong PIN is
+     * counted; the third one in a row closes the entry for [PinLockout.LOCK_MS]. A right one clears the count.
+     */
+    suspend fun checkPin(pin: String): Boolean {
+        val now = System.currentTimeMillis()
+        var accepted = false
+        store.edit { prefs ->
+            if (PinLockout.remainingMs(prefs[Keys.PIN_LOCK_UNTIL] ?: 0L, now) > 0L) return@edit
+            if (Pin.matches(pin, prefs[Keys.PIN] ?: "")) {
+                accepted = true
+                prefs.remove(Keys.PIN_FAILS); prefs.remove(Keys.PIN_LOCK_UNTIL)
+            } else {
+                val fails = (prefs[Keys.PIN_FAILS] ?: 0) + 1
+                if (fails >= PinLockout.MAX_FAILS) {
+                    prefs[Keys.PIN_LOCK_UNTIL] = now + PinLockout.LOCK_MS
+                    prefs.remove(Keys.PIN_FAILS)
+                } else prefs[Keys.PIN_FAILS] = fails
+            }
+        }
+        return accepted
+    }
 
     val ageConfirmed: Flow<Boolean> = store.data.map { it[Keys.AGE_CONFIRMED] ?: false }
     val favorites: Flow<List<VideoItem>> = store.data.map { decodeVideos(it[Keys.FAVORITES]) }

@@ -83,6 +83,7 @@
     <string name="pin_enter_new">Digite um novo PIN (4 dígitos)</string>
     <string name="pin_repeat_new">Repita o novo PIN</string>
     <string name="pin_wrong">Código PIN incorreto</string>
+    <string name="pin_locked">Demasiadas tentativas, tente novamente em: %1$s</string>
     <string name="pin_mismatch">Os códigos não coincidem. Tente de novo</string>
     <string name="player_back_again">Pressione “Voltar” de novo para sair</string>
     <string name="player_hint_menu">"  ·  ▲ menu (%1$s)"</string>

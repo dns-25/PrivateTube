@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -15,11 +16,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.KeyEventType
@@ -33,6 +36,8 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.privatetube.app.R
 import com.privatetube.app.data.Pin
+import com.privatetube.app.data.PinLockout
+import kotlinx.coroutines.delay
 import com.privatetube.app.ui.AppColors
 import com.privatetube.app.ui.ExitHint
 import com.privatetube.app.ui.onBackKey
@@ -52,13 +57,28 @@ fun PinPad(
     onComplete: (String) -> Unit,
     onCancel: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** When the entry opens again (epoch ms) after too many wrong PINs; until then the keys are dead. */
+    lockedUntil: Long = 0L,
 ) {
     var digits by remember { mutableStateOf("") }
     val start = remember { FocusRequester() }
-    LaunchedEffect(Unit) { start.requestFocusWhenReady() }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(lockedUntil) {
+        while (true) {
+            now = System.currentTimeMillis()
+            if (PinLockout.remainingMs(lockedUntil, now) <= 0L) break
+            delay(250)
+        }
+    }
+    val remaining = PinLockout.remainingMs(lockedUntil, now)
+    val locked = remaining > 0L
+    // The keys are disabled while locked; when the time is up the focus comes back to the pad.
+    LaunchedEffect(locked) {
+        if (locked) digits = "" else start.requestFocusWhenReady()
+    }
 
     fun press(d: Char) {
-        if (digits.length >= Pin.LENGTH) return
+        if (locked || digits.length >= Pin.LENGTH) return
         val next = digits + d
         if (next.length == Pin.LENGTH) {
             digits = ""
@@ -67,7 +87,7 @@ fun PinPad(
             digits = next
         }
     }
-    fun backspace() { digits = digits.dropLast(1) }
+    fun backspace() { if (!locked) digits = digits.dropLast(1) }
 
     if (onCancel != null) BackHandler(onBack = onCancel)
 
@@ -101,24 +121,27 @@ fun PinPad(
                     )
                 }
             }
+            // One line between the dots and the keys; it may be wider than the keypad, so it is not wrapped.
             Text(
-                message ?: " ",
+                if (locked) stringResource(R.string.pin_locked, PinLockout.format(remaining)) else message ?: " ",
                 fontSize = 20.sp,
                 color = AppColors.Error,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.height(28.dp),
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.height(28.dp).wrapContentWidth(unbounded = true),
             )
             val rows = listOf("123", "456", "789")
             rows.forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { d ->
-                        Key(d.toString(), { press(d) }, if (d == '5') Modifier.focusRequester(start) else Modifier)
+                        Key(d.toString(), { press(d) }, if (d == '5') Modifier.focusRequester(start) else Modifier, enabled = !locked)
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Key("⌫", ::backspace)
-                Key("0", { press('0') })
+                Key("⌫", ::backspace, enabled = !locked)
+                Key("0", { press('0') }, enabled = !locked)
                 if (onCancel != null) Key("✕", onCancel) else Box(Modifier.width(KeyWidth))
             }
         }
@@ -128,8 +151,13 @@ fun PinPad(
 private val KeyWidth = 92.dp
 
 @Composable
-private fun Key(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    FocusCard(onClick = onClick, modifier = modifier.width(KeyWidth).height(64.dp)) { focused ->
+private fun Key(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    // A disabled key cannot be focused or pressed and is drawn faded.
+    FocusCard(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.width(KeyWidth).height(64.dp).alpha(if (enabled) 1f else 0.35f),
+    ) { focused ->
         Text(
             label,
             fontSize = 28.sp,
@@ -142,7 +170,7 @@ private fun Key(label: String, onClick: () -> Unit, modifier: Modifier = Modifie
 
 /** Shown at start (and after the app was left) when a PIN is set. BACK leaves the app. */
 @Composable
-fun PinLockScreen(verify: suspend (String) -> Boolean, onUnlocked: () -> Unit, onExit: () -> Unit) {
+fun PinLockScreen(verify: suspend (String) -> Boolean, lockedUntil: Long, onUnlocked: () -> Unit, onExit: () -> Unit) {
     var wrong by remember { mutableStateOf(false) }
     var attempt by remember { mutableStateOf<String?>(null) }
     // The ✕ button leaves at once; the BACK key asks to be pressed twice, like everywhere in the app.
@@ -159,6 +187,7 @@ fun PinLockScreen(verify: suspend (String) -> Boolean, onUnlocked: () -> Unit, o
             message = if (wrong) stringResource(R.string.pin_wrong) else null,
             onComplete = { attempt = it },
             onCancel = onExit,
+            lockedUntil = lockedUntil,
         )
         // After the pad, so that this handler wins over the one of the pad.
         BackHandler { handleBack() }

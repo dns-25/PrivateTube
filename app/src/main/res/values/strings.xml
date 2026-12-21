@@ -92,6 +92,7 @@
     <string name="pin_enter_new">Enter a new PIN code (4 digits)</string>
     <string name="pin_repeat_new">Repeat the new PIN code</string>
     <string name="pin_wrong">Wrong PIN code</string>
+    <string name="pin_locked">Too many attempts, try again in: %1$s</string>
     <string name="pin_mismatch">The codes do not match. Try again</string>
     <string name="player_back_again">Press Back again to exit</string>
     <string name="player_hint_menu">"  ·  ▲ menu (%1$s)"</string>

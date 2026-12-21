@@ -113,6 +113,7 @@ fun SettingsSection() {
     val fontSize by app.userData.fontSize.collectAsState(initial = FontSize.Default)
     val pinRecord by app.userData.pinRecord.collectAsState(initial = "")
     val hasPin = pinRecord.isNotEmpty()
+    val pinLockedUntil by app.userData.pinLockedUntil.collectAsState(initial = 0L)
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val language = remember { LanguagePrefs.get(app) }
@@ -166,6 +167,7 @@ fun SettingsSection() {
                 },
             ),
             message = message,
+            lockedUntil = pinLockedUntil,
             onCancel = { step = null; message = null },
             onComplete = { pin ->
                 scope.launch {

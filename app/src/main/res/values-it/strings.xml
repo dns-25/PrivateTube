@@ -83,6 +83,7 @@
     <string name="pin_enter_new">Inserisci un nuovo PIN (4 cifre)</string>
     <string name="pin_repeat_new">Ripeti il nuovo PIN</string>
     <string name="pin_wrong">Codice PIN errato</string>
+    <string name="pin_locked">Troppi tentativi, riprova tra: %1$s</string>
     <string name="pin_mismatch">I codici non coincidono. Riprova</string>
     <string name="player_back_again">Premi di nuovo «Indietro» per uscire</string>
     <string name="player_hint_menu">"  ·  ▲ menu (%1$s)"</string>

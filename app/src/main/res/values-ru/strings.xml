@@ -92,6 +92,7 @@
     <string name="pin_enter_new">Введите новый PIN-код (4 цифры)</string>
     <string name="pin_repeat_new">Повторите новый PIN-код</string>
     <string name="pin_wrong">Неверный PIN-код</string>
+    <string name="pin_locked">Слишком много попыток, повторите через: %1$s</string>
     <string name="pin_mismatch">Коды не совпали. Попробуйте ещё раз</string>
     <string name="player_back_again">Нажмите «Назад» ещё раз для выхода</string>
     <string name="player_hint_menu">"  ·  ▲ меню (%1$s)"</string>

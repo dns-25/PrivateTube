@@ -83,6 +83,7 @@
     <string name="pin_enter_new">请输入新 PIN 码（4位数字）</string>
     <string name="pin_repeat_new">请再次输入新 PIN 码</string>
     <string name="pin_wrong">PIN 码错误</string>
+    <string name="pin_locked">尝试次数过多，请在 %1$s 后重试</string>
     <string name="pin_mismatch">两次输入不一致，请重试</string>
     <string name="player_back_again">再按一次返回键退出</string>
     <string name="player_hint_menu">"  ·  ▲ 菜单（%1$s）"</string>
