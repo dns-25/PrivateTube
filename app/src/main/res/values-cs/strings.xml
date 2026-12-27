@@ -19,7 +19,7 @@
     <string name="err_http_5xx">Server není dostupný (%1$d)</string>
     <string name="err_http_other">Chyba serveru (%1$d)</string>
     <string name="err_empty">Prázdná odpověď serveru</string>
-    <string name="err_parse">Data se nepodařilo přečíst. Web se možná změnil</string>
+    <string name="err_parse">Data se nepodařilo přečíst. Web se možná změnil\nZkuste také změnit region VPN</string>
     <string name="err_unexpected">Neočekávaná chyba: %1$s</string>
 
     <string name="loading">Načítání…</string>
@@ -91,6 +91,8 @@
     <string name="language_title">Jazyk aplikace</string>
     <string name="lang_auto">automaticky (jazyk systému)</string>
     <string name="vpn_notice">Pokud se videa špatně načítají, zapněte VPN</string>
+    <string name="safe_region_message">V aktuálním regionu se pornografický obsah nezobrazí. Změňte region VPN na jiný.</string>
+    <string name="safe_region_ok">Rozumím</string>
     <string name="menu_watch">Přehrát</string>
     <string name="menu_from_start">Přehrát od začátku</string>
     <string name="menu_channel">Všechna videa tohoto autora</string>

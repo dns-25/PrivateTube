@@ -77,6 +77,8 @@ fun Thumb(
     contentScale: ContentScale = ContentScale.Crop,
     /** A picture that does not change (category, channel, model): kept on disk between launches. */
     permanent: Boolean = false,
+    /** The address did not give a picture. */
+    onFailed: (() -> Unit)? = null,
 ) {
     if (url.isNullOrEmpty()) return
     val context = LocalContext.current
@@ -101,7 +103,7 @@ fun Thumb(
                 contentScale = contentScale,
                 modifier = Modifier.fillMaxSize(),
                 onSuccess = { done = true },
-                onError = { failed = true },
+                onError = { failed = true; onFailed?.invoke() },
             )
         }
     }

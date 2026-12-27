@@ -19,7 +19,7 @@
     <string name="err_http_5xx">Serwer niedostępny (%1$d)</string>
     <string name="err_http_other">Błąd serwera (%1$d)</string>
     <string name="err_empty">Pusta odpowiedź serwera</string>
-    <string name="err_parse">Nie udało się odczytać danych. Strona mogła się zmienić</string>
+    <string name="err_parse">Nie udało się odczytać danych. Strona mogła się zmienić\nWarto też spróbować zmienić region VPN</string>
     <string name="err_unexpected">Nieoczekiwany błąd: %1$s</string>
 
     <string name="loading">Wczytywanie…</string>
@@ -91,6 +91,8 @@
     <string name="language_title">Język aplikacji</string>
     <string name="lang_auto">automatycznie (język systemu)</string>
     <string name="vpn_notice">Jeśli filmy źle się wczytują, włącz VPN</string>
+    <string name="safe_region_message">W obecnym regionie treści pornograficzne nie będą wyświetlane. Zmień region VPN na inny.</string>
+    <string name="safe_region_ok">Rozumiem</string>
     <string name="menu_watch">Oglądaj</string>
     <string name="menu_from_start">Oglądaj od początku</string>
     <string name="menu_channel">Wszystkie filmy tego autora</string>

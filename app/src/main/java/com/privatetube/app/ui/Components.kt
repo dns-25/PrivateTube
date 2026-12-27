@@ -198,13 +198,14 @@ fun VideoCard(
     onFocused: () -> Unit = {},
     /** Smaller captions, for the narrow tiles of five-column lists. */
     compact: Boolean = false,
+    onThumbFailed: (() -> Unit)? = null,
 ) {
     val menu = LocalVideoMenu.current
     FocusCard(onClick, modifier, focusRequester, onFocused, onLongClick = menu?.let { open -> { open(video) } }) {
         Column {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
                 // If the image is missing or failed to load the dark box and the title below still make a usable card.
-                Thumb(video.thumbUrl, Modifier.fillMaxSize())
+                Thumb(video.thumbUrl, Modifier.fillMaxSize(), onFailed = onThumbFailed)
                 video.duration?.let {
                     Text(
                         text = it,
@@ -321,6 +322,8 @@ fun <T : Any> PagedGrid(
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp, vertical = 20.dp),
     /** For lists items can be removed from (favorites, history): focus moves to a neighbour of the removed one. */
     refocusOnRemoval: Boolean = false,
+    /** A picture fetched ahead of the screen did not arrive. */
+    onThumbFailed: ((T) -> Unit)? = null,
     itemContent: @Composable (item: T, modifier: Modifier, onFocused: () -> Unit) -> Unit,
 ) {
     // The focused item is remembered both by position and by identity: history re-orders itself after watching.
@@ -331,6 +334,7 @@ fun <T : Any> PagedGrid(
         state.error != null && state.items.isEmpty() -> ErrorView(state.error, onRetry, modifier, autoFocus = requestFocusOnEnter)
         state.items.isEmpty() -> EmptyView(emptyText, modifier)
         else -> {
+            LaunchedEffect(Unit) { ContentShown.value = true }
             val gridState = rememberLazyGridState()
             var pendingFocus by remember { mutableStateOf(requestFocusOnEnter) }
             fun rememberedIndex(): Int =
@@ -382,6 +386,7 @@ fun <T : Any> PagedGrid(
                     // so pictures nobody looks at yet never take speed from the ones that are about to be seen.
                     // Rows go one by one with a short pause; scrolling restarts the walk from the new position.
                     val jobs = HashMap<String, kotlinx.coroutines.Deferred<*>>()
+                    val effect = this
                     snapshotFlow {
                         (gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) to itemsNow.size
                     }.collectLatest { (lastVisible, size) ->
@@ -393,10 +398,14 @@ fun <T : Any> PagedGrid(
                                 val rowEnd = minOf(to, i + columns)
                                 var started = false
                                 while (i < rowEnd) {
-                                    val url = thumbOf(itemsNow[i])
+                                    val item = itemsNow[i]
+                                    val url = thumbOf(item)
                                     if (url != null) {
                                         val job = jobs[url] ?: Thumbs.prefetch(context, url, permanentThumbs, low).also {
                                             jobs[url] = it; started = true
+                                            if (onThumbFailed != null) {
+                                                effect.launch { if (it.await() is coil3.request.ErrorResult) onThumbFailed(item) }
+                                            }
                                         }
                                         near.add(job)
                                     }

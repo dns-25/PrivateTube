@@ -5,6 +5,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
@@ -33,11 +36,36 @@ sealed class SiteException(message: String, cause: Throwable? = null) : Exceptio
     class RateLimited : SiteException("Too many requests: the site sent its waiting page")
     /** The page loaded but did not contain what the parser expects: the site's markup probably changed. */
     class ParseFailed(what: String) : SiteException("Could not parse: $what")
+    /** A category was asked for and the site sent the viewer somewhere else (some regions get the home page). */
+    class Redirected : SiteException("The site redirected a category to another page")
+}
+
+/** False when a category was asked for and another page came back: its videos must not be shown as that category. */
+internal fun sameCategory(asked: okhttp3.HttpUrl, got: okhttp3.HttpUrl): Boolean {
+    val id = asked.queryParameter("c")
+    return when {
+        asked.encodedPath == "/video" && id != null -> got.encodedPath == "/video" && got.queryParameter("c") == id
+        asked.encodedPath.startsWith("/categories/") -> got.encodedPath == asked.encodedPath
+        else -> true
+    }
 }
 
 /** The site's waiting page: tiny, with the script that computes a cookie. Real pages are tens of kilobytes. */
 internal fun isWaitingPage(body: String): Boolean =
     body.length < 6_000 && body.contains("leastFactor") && body.contains("document.cookie")
+
+private val BODY_TAG = Regex("""<body\b[^>]*>""")
+private val SFW_CLASS = Regex("""class\s*=\s*"(?:[^"]*\s)?sfw-page(?:\s[^"]*)?"""")
+
+/**
+ * Whether the site sent its safe-for-work edition: in some regions every list is replaced by a home page of ordinary
+ * videos, marked `<body class="sfw-page ...">`. Null when [page] is not an HTML page with a body.
+ */
+internal fun isSafeForWorkPage(page: String): Boolean? =
+    BODY_TAG.find(page)?.let { SFW_CLASS.containsMatchIn(it.value) }
+
+/** What the latest page said about the region. [recoveries] grows each time the usual site comes back. */
+data class Region(val safeForWork: Boolean = false, val recoveries: Int = 0)
 
 /** Fetches raw page text. An interface so repositories can be tested without a network. */
 fun interface PageFetcher {
@@ -61,6 +89,24 @@ class SiteClient(
     /** How long every request waits after the site has answered with its waiting page. */
     private val coolDownMs: Long = 6_000,
 ) : PageFetcher {
+
+    private val _region = MutableStateFlow(Region())
+    val region: StateFlow<Region> = _region.asStateFlow()
+
+    /** Called when the usual site is back, before the page that showed it is handed on. */
+    @Volatile
+    var onRegionRecovered: () -> Unit = {}
+
+    private fun noteRegion(page: String) {
+        val safe = isSafeForWorkPage(page) ?: return
+        val recovered = synchronized(_region) {
+            val before = _region.value
+            val back = before.safeForWork && !safe
+            _region.value = Region(safe, before.recoveries + if (back) 1 else 0)
+            back
+        }
+        if (recovered) onRegionRecovered()
+    }
 
     private val paceLock = Any()
     private var nextSlotNs = 0L
@@ -149,19 +195,32 @@ class SiteClient(
         }
     }
 
+    /**
+     * One request at a time, in line with the list pages: for background work nobody is waiting for (a new picture
+     * address for a stored video), which must not take speed from what is on the screen.
+     */
+    suspend fun fetchQuietly(url: String, layout: Layout, stopAt: Regex? = null): String =
+        fetchWithRetries(url, layout, Tracking(), quiet = true, stopAt = stopAt)
+
     /** What the parallel attempts of one [fetch] share. */
     private class Tracking {
         val responding = AtomicBoolean(false)
         val calls = java.util.concurrent.ConcurrentLinkedQueue<okhttp3.Call>()
     }
 
-    private suspend fun fetchWithRetries(url: String, layout: Layout, track: Tracking): String = withContext(Dispatchers.IO) {
+    private suspend fun fetchWithRetries(
+        url: String,
+        layout: Layout,
+        track: Tracking,
+        quiet: Boolean = false,
+        stopAt: Regex? = null,
+    ): String = withContext(Dispatchers.IO) {
         var lastError: SiteException? = null
         repeat(maxAttempts) { attempt ->
             try {
                 // Opening a video must not queue behind list pages that are waiting for their turn.
-                if (!url.contains("viewkey=")) pace()
-                return@withContext executeOnce(url, layout, track)
+                if (quiet || !url.contains("viewkey=")) pace()
+                return@withContext executeOnce(url, layout, track, stopAt)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: SiteException) {
@@ -173,7 +232,23 @@ class SiteClient(
         throw lastError ?: SiteException.Timeout()
     }
 
-    private fun executeOnce(url: String, layout: Layout, track: Tracking): String {
+    /** The text of [body] up to the first [stopAt]; all of it when there is no such place. */
+    private fun readUntil(body: okhttp3.ResponseBody, stopAt: Regex): String {
+        val text = StringBuilder()
+        val chunk = CharArray(16_384)
+        val reader = body.charStream()
+        while (true) {
+            val read = reader.read(chunk)
+            if (read < 0) break
+            // The match may straddle two chunks, so a little of the previous text is searched again.
+            val from = (text.length - 4_096).coerceAtLeast(0)
+            text.append(chunk, 0, read)
+            if (stopAt.containsMatchIn(text.substring(from))) break
+        }
+        return text.toString()
+    }
+
+    private fun executeOnce(url: String, layout: Layout, track: Tracking, stopAt: Regex? = null): String {
         val request = Request.Builder()
             .url(url)
             .header("User-Agent", layout.userAgent)
@@ -186,12 +261,15 @@ class SiteClient(
             call.execute().use { response ->
                 track.responding.set(true)
                 if (!response.isSuccessful) throw SiteException.Http(response.code)
-                val body = response.body?.string().orEmpty()
+                val body = response.body?.let { if (stopAt == null) it.string() else readUntil(it, stopAt) }.orEmpty()
                 if (body.isBlank()) throw SiteException.EmptyResponse()
                 if (isWaitingPage(body)) {
                     coolDown()
                     throw SiteException.RateLimited()
                 }
+                noteRegion(body)
+                // After the region is noted: a redirected category is how a safe-for-work region shows itself too.
+                if (!sameCategory(request.url, response.request.url)) throw SiteException.Redirected()
                 return body
             }
         } catch (e: SiteException) {

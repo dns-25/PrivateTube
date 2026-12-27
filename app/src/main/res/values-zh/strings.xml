@@ -19,7 +19,7 @@
     <string name="err_http_5xx">服务器不可用（%1$d）</string>
     <string name="err_http_other">服务器错误（%1$d）</string>
     <string name="err_empty">服务器返回空内容</string>
-    <string name="err_parse">无法读取数据，网站可能已改版</string>
+    <string name="err_parse">无法读取数据，网站可能已改版\n也建议尝试更换 VPN 地区</string>
     <string name="err_unexpected">意外错误：%1$s</string>
 
     <string name="loading">加载中…</string>
@@ -91,6 +91,8 @@
     <string name="language_title">应用语言</string>
     <string name="lang_auto">自动（跟随系统）</string>
     <string name="vpn_notice">如果视频加载有问题，请开启 VPN</string>
+    <string name="safe_region_message">当前地区不会显示色情内容。请更换 VPN 地区。</string>
+    <string name="safe_region_ok">知道了</string>
     <string name="menu_watch">观看</string>
     <string name="menu_from_start">从头观看</string>
     <string name="menu_channel">查看该作者的全部视频</string>

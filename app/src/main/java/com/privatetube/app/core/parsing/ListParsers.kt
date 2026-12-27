@@ -24,13 +24,18 @@ private fun String?.realTitle(): String? = clean()?.takeUnless { it.startsWith("
 
 /** Parses video cards from both the TV layout and the desktop layout. Returns an empty list for pages without videos. */
 object VideoListParser {
-    fun parse(html: String, scopes: List<String> = ParsingRules.TV_LIST_SCOPES): List<VideoItem> {
+    fun parse(
+        html: String,
+        scopes: List<String> = ParsingRules.TV_LIST_SCOPES,
+        /** With none of [scopes] on the page: read the whole page (true) or nothing. */
+        wholePage: Boolean = true,
+    ): List<VideoItem> {
         val doc = Jsoup.parse(html, SiteConfig.BASE_URL)
         // The site puts an advertising line above the list from time to time, with a link to a video whose title is
         // its own address. It is not a card: taken for one it was the only "video" of a page with no list.
         doc.select(ParsingRules.PROMO_BANNER).remove()
         val roots = scopes.firstNotNullOfOrNull { sel -> doc.select(sel).takeIf { it.isNotEmpty() } }
-            ?: listOf(doc.body())
+            ?: if (wholePage) listOf(doc.body()) else emptyList()
         val byKey = LinkedHashMap<String, VideoItem>()
         for (root in roots) {
             for (anchor in root.select("a[href*=viewkey=]")) {

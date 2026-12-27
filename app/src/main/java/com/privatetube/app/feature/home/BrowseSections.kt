@@ -49,7 +49,7 @@ import com.privatetube.app.ui.VideoCard
 fun CategoriesSection(onOpenList: (String, String) -> Unit, requestFocusOnEnter: Boolean) {
     val app = rememberApp()
     val vm: PagedViewModel<CategoryItem> = viewModel(
-        key = "categories-${SiteConfig.language}",
+        key = "categories-${SiteConfig.language}-${app.siteClient.region.collectAsState().value.recoveries}",
         factory = viewModelFactory {
             initializer {
                 PagedViewModel<CategoryItem>({ it.id }) { page ->
@@ -83,7 +83,7 @@ fun CategoriesSection(onOpenList: (String, String) -> Unit, requestFocusOnEnter:
 fun ChannelsSection(onOpenList: (String, String) -> Unit, requestFocusOnEnter: Boolean) {
     val app = rememberApp()
     val vm: PagedViewModel<ChannelItem> = viewModel(
-        key = "channels-${SiteConfig.language}",
+        key = "channels-${SiteConfig.language}-${app.siteClient.region.collectAsState().value.recoveries}",
         factory = viewModelFactory { initializer { PagedViewModel<ChannelItem>({ it.slug }) { app.repository.channels(it) } } },
     )
     val state by vm.state.collectAsState()
@@ -116,7 +116,7 @@ fun ChannelsSection(onOpenList: (String, String) -> Unit, requestFocusOnEnter: B
 fun StarsSection(onOpenList: (String, String) -> Unit, requestFocusOnEnter: Boolean) {
     val app = rememberApp()
     val vm: PagedViewModel<StarItem> = viewModel(
-        key = "stars-${SiteConfig.language}",
+        key = "stars-${SiteConfig.language}-${app.siteClient.region.collectAsState().value.recoveries}",
         factory = viewModelFactory { initializer { PagedViewModel<StarItem>({ it.slug }) { app.repository.stars(it) } } },
     )
     val state by vm.state.collectAsState()
@@ -160,12 +160,20 @@ private fun LocalVideoGrid(
     videos: List<VideoItem>, emptyText: String, onOpenVideo: (String) -> Unit, requestFocusOnEnter: Boolean, onEmptied: () -> Unit,
 ) {
     OnListEmptied(videos.size, onEmptied)
+    // Stored picture addresses expire after about a day: a dead one is replaced from the video's own page.
+    val renewer = rememberApp().thumbRenewer
+    // An address that says it has expired is replaced at once, without waiting for it to fail.
+    LaunchedEffect(videos) { renewer.renewExpired(videos.take(60)) }
     val state = remember(videos) { ListState(items = videos, loading = false, endReached = true) }
     PagedGrid(
         state = state, columns = 3, onLoadMore = {}, onRetry = {},
         emptyText = emptyText, key = { it.viewKey }, requestFocusOnEnter = requestFocusOnEnter, thumbOf = { it.thumbUrl }, refocusOnRemoval = true,
+        onThumbFailed = { renewer.broken(it.viewKey, it.thumbUrl) },
     ) { item, modifier, onFocused ->
-        VideoCard(item, onClick = { onOpenVideo(item.viewKey) }, modifier = modifier, onFocused = onFocused)
+        VideoCard(
+            item, onClick = { onOpenVideo(item.viewKey) }, modifier = modifier, onFocused = onFocused,
+            onThumbFailed = { renewer.broken(item.viewKey, item.thumbUrl, onScreen = true) },
+        )
     }
 }
 

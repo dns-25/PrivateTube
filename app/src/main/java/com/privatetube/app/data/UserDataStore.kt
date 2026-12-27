@@ -168,6 +168,16 @@ class UserDataStore(private val store: DataStore<Preferences>) {
         }
     }
 
+    /** A new picture address for a stored video; everything else about the entry stays. */
+    suspend fun setThumbnail(viewKey: String, url: String) = store.edit { prefs ->
+        for (key in listOf(Keys.FAVORITES, Keys.HISTORY)) {
+            val list = decodeVideos(prefs[key])
+            if (list.any { it.viewKey == viewKey && it.thumbUrl != url }) {
+                prefs[key] = json.encodeToString(videoListSer, list.map { if (it.viewKey == viewKey) it.copy(thumbUrl = url) else it })
+            }
+        }
+    }
+
     suspend fun addToHistory(video: VideoItem) = store.edit { prefs ->
         val next = (listOf(video) + decodeVideos(prefs[Keys.HISTORY]).filterNot { it.viewKey == video.viewKey })
             .take(HISTORY_LIMIT)

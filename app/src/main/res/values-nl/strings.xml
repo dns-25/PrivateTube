@@ -19,7 +19,7 @@
     <string name="err_http_5xx">Server niet beschikbaar (%1$d)</string>
     <string name="err_http_other">Serverfout (%1$d)</string>
     <string name="err_empty">Leeg antwoord van de server</string>
-    <string name="err_parse">De gegevens konden niet worden gelezen. Misschien is de site veranderd</string>
+    <string name="err_parse">De gegevens konden niet worden gelezen. Misschien is de site veranderd\nProbeer ook een andere VPN-regio</string>
     <string name="err_unexpected">Onverwachte fout: %1$s</string>
 
     <string name="loading">Laden…</string>
@@ -91,6 +91,8 @@
     <string name="language_title">Taal van de app</string>
     <string name="lang_auto">automatisch (systeemtaal)</string>
     <string name="vpn_notice">Laden video’s niet goed? Zet een VPN aan</string>
+    <string name="safe_region_message">In de huidige regio wordt geen pornografische inhoud getoond. Kies een andere VPN-regio.</string>
+    <string name="safe_region_ok">Begrepen</string>
     <string name="menu_watch">Kijken</string>
     <string name="menu_from_start">Vanaf het begin kijken</string>
     <string name="menu_channel">Alle video’s van deze maker</string>

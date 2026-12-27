@@ -21,6 +21,11 @@ object ParsingRules {
         "ul#videoLists", // a channel
         "ul.latestThumbDesign", // the home page
     )
+    /**
+     * The list of a category page. Nothing else on that page is read: its side slider and the rest hold videos of
+     * other categories. Without one of these the page gives no videos at all.
+     */
+    val CATEGORY_LIST_SCOPES = listOf("ul.sectionContent", "ul.browseVideo-tabSplit")
     val DESKTOP_LIST_SCOPES = listOf(
         "#mostRecentVideosSection", "#uploadedVideosSection", "#videoSearchResult", "#videoCategory",
         "ul.latestThumbDesign", // a model without those sections
@@ -70,6 +75,8 @@ object ParsingRules {
     // ---- video page -----------------------------------------------------------------------------------
     val FLASHVARS_START = Regex("""var\s+flashvars_\d+\s*=\s*\{""")
     const val MEDIA_DEFINITIONS_KEY = "\"mediaDefinitions\""
+    /** The complete picture address of the player configuration: enough of the page to renew a stored picture. */
+    val PICTURE_FIELD = Regex(""""image_url"\s*:\s*"(?:[^"\\]|\\.)*"""")
     /** Text markers locating the small HTML slices that hold optional metadata. */
     const val VIEWS_MARKER = "class=\"ratingInfo\""
     val CHANNEL_MARKERS = listOf("class=\"video-detailed-info", "class=\"userInfo")

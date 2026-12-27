@@ -40,7 +40,7 @@ fun Throwable.userMessage(): String {
         }
         is SiteException.RateLimited -> app.getString(R.string.err_http_429)
         is SiteException.EmptyResponse -> app.getString(R.string.err_empty)
-        is SiteException.ParseFailed -> app.getString(R.string.err_parse)
+        is SiteException.ParseFailed, is SiteException.Redirected -> app.getString(R.string.err_parse)
         else -> app.getString(R.string.err_unexpected, javaClass.simpleName)
     }
 }

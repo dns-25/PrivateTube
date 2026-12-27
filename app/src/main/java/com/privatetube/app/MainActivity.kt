@@ -36,6 +36,7 @@ import com.privatetube.app.feature.pin.PinState
 import com.privatetube.app.feature.player.PlayerScreen
 import com.privatetube.app.feature.rememberApp
 import com.privatetube.app.ui.AppTheme
+import com.privatetube.app.ui.RegionNotice
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -149,6 +150,8 @@ private fun AppNav() {
         )
     }
     val openMenu = remember { { video: VideoItem -> menuVideo = video } }
+    val region by rememberApp().siteClient.region.collectAsState()
+    RegionNotice(region.safeForWork)
     CompositionLocalProvider(LocalVideoMenu provides openMenu) { NavHost(
         navController = nav,
         startDestination = Routes.HOME,

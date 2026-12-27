@@ -56,7 +56,7 @@ fun feedViewModel(repo: ContentRepository): PagedViewModel<VideoItem> {
 fun HomeFeedSection(onOpenVideo: (String) -> Unit, requestFocusOnEnter: Boolean) {
     val app = rememberApp()
     val vm = androidx.lifecycle.viewmodel.compose.viewModel<PagedViewModel<VideoItem>>(
-        key = "feed-${SiteConfig.language}",
+        key = "feed-${SiteConfig.language}-${app.siteClient.region.collectAsState().value.recoveries}",
         factory = viewModelFactory { initializer { feedViewModel(app.repository) } },
     )
     val state by vm.state.collectAsState()

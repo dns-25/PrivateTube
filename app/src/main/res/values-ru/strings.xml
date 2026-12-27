@@ -21,7 +21,7 @@
     <string name="err_http_5xx">Сервер недоступен (%1$d)</string>
     <string name="err_http_other">Ошибка сервера (%1$d)</string>
     <string name="err_empty">Пустой ответ сервера</string>
-    <string name="err_parse">Не удалось разобрать данные. Возможно, сайт изменился</string>
+    <string name="err_parse">Не удалось разобрать данные. Возможно, сайт изменился\nТакже стоит попробовать сменить регион VPN</string>
     <string name="err_unexpected">Непредвиденная ошибка: %1$s</string>
 
     <!-- common -->
@@ -100,6 +100,8 @@
     <string name="language_title">Язык приложения</string>
     <string name="lang_auto">авто (язык системы)</string>
     <string name="vpn_notice">Если испытываете проблемы с загрузкой видео — включите VPN</string>
+    <string name="safe_region_message">В текущем регионе порнографический контент отображаться не будет. Смените регион VPN на другой.</string>
+    <string name="safe_region_ok">Понятно</string>
     <string name="menu_watch">Смотреть</string>
     <string name="menu_from_start">Смотреть сначала</string>
     <string name="menu_channel">Все видео этого автора</string>

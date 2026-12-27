@@ -19,7 +19,7 @@
     <string name="err_http_5xx">Server nicht verfügbar (%1$d)</string>
     <string name="err_http_other">Serverfehler (%1$d)</string>
     <string name="err_empty">Leere Antwort vom Server</string>
-    <string name="err_parse">Die Daten konnten nicht gelesen werden. Vielleicht wurde die Website geändert</string>
+    <string name="err_parse">Die Daten konnten nicht gelesen werden. Vielleicht wurde die Website geändert\nVersuche auch, die VPN-Region zu wechseln</string>
     <string name="err_unexpected">Unerwarteter Fehler: %1$s</string>
 
     <string name="loading">Wird geladen…</string>
@@ -91,6 +91,8 @@
     <string name="language_title">Sprache der App</string>
     <string name="lang_auto">automatisch (Systemsprache)</string>
     <string name="vpn_notice">Wenn Videos nicht richtig laden, schalte ein VPN ein</string>
+    <string name="safe_region_message">In der aktuellen Region werden keine pornografischen Inhalte angezeigt. Wechsle zu einer anderen VPN-Region.</string>
+    <string name="safe_region_ok">Verstanden</string>
     <string name="menu_watch">Ansehen</string>
     <string name="menu_from_start">Von Anfang an ansehen</string>
     <string name="menu_channel">Alle Videos dieses Autors</string>

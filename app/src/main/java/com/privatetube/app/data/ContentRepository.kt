@@ -39,6 +39,8 @@ class ContentRepository(
     private val ttlMs: Long = 5 * 60_000L,
     maxParallel: Int = 3,
     private val now: () -> Long = System::currentTimeMillis,
+    /** For background work nobody waits for: one request at a time (see SiteClient.fetchQuietly). */
+    private val quietFetcher: PageFetcher = fetcher,
 ) {
     private class Entry(val at: Long, val value: Any)
 
@@ -65,18 +67,25 @@ class ContentRepository(
     suspend fun videos(path: String, page: Int = 1, force: Boolean = false): Page<VideoItem> {
         val url = SiteConfig.absolute(SiteConfig.withPage(SiteConfig.withDefaultSort(path), page))
         val desktop = ParsingRules.DESKTOP_LIST_PATHS.any { path.startsWith(it) }
+        val category = SiteConfig.isCategory(path)
         return try {
             cached("v:$url", force) {
                 val html = download(url, if (desktop) Layout.DESKTOP else Layout.TV)
-                val scopes = if (desktop) ParsingRules.DESKTOP_LIST_SCOPES else ParsingRules.TV_LIST_SCOPES
-                val items = withContext(Dispatchers.Default) { VideoListParser.parse(html, scopes) }
+                val scopes = when {
+                    category -> ParsingRules.CATEGORY_LIST_SCOPES
+                    desktop -> ParsingRules.DESKTOP_LIST_SCOPES
+                    else -> ParsingRules.TV_LIST_SCOPES
+                }
+                val items = withContext(Dispatchers.Default) { VideoListParser.parse(html, scopes, wholePage = !category) }
+                // A category is never empty: a first page without its list is a page the app does not understand.
+                if (category && page == 1 && items.isEmpty()) throw SiteException.ParseFailed("no category list")
                 Page(items, page, hasMore = items.isNotEmpty())
             }
         } catch (e: SiteException) {
             // Lists are finite, and the site ends them in different ways: HTTP 404, or closing the connection without
             // an answer. The page before this one was loaded just now, so on a later page that is the end of the
             // list, not a failure to retry for ever.
-            if (page > 1 && endsList(e)) Page(emptyList(), page, hasMore = false) else throw e
+            if (page > 1 && (endsList(e) || e is SiteException.Redirected)) Page(emptyList(), page, hasMore = false) else throw e
         }
     }
 
@@ -140,6 +149,45 @@ class ContentRepository(
         return Page(popular.items, page, popular.hasMore)
     }
 
+    /** How many pages each sort order of a category turned out to have, in the order they were walked. */
+    private val categoryEnds = ConcurrentHashMap<String, List<Int>>()
+
+    /**
+     * A category as one long list: first what is popular now (it changes from day to day, "most viewed" hardly ever),
+     * and when the site stops giving pages of one order, the next order of the same category follows. Repeats are
+     * dropped by the screen.
+     */
+    suspend fun category(path: String, page: Int = 1, force: Boolean = false): Page<VideoItem> {
+        if (page <= 1) categoryEnds.remove(path)
+        val ends = categoryEnds[path].orEmpty()
+        var source = 0
+        var local = page
+        while (source < ends.size && local > ends[source]) local -= ends[source++]
+        val newEnds = ends.take(source).toMutableList()
+        while (source < CATEGORY_SORTS.size) {
+            val result = videos(SiteConfig.withSort(path, CATEGORY_SORTS[source]), local, force)
+            if (result.items.isNotEmpty()) {
+                // The end of an order is remembered only once the next one has answered.
+                categoryEnds[path] = newEnds
+                return Page(result.items, page, hasMore = true)
+            }
+            if (page <= 1) break
+            newEnds += local - 1
+            source++
+            local = 1
+        }
+        return Page(emptyList(), page, hasMore = false)
+    }
+
+    /**
+     * The picture address of a video as its page gives it now, for a stored video whose old address has expired
+     * (the site signs them for about a day). Null when the page names none.
+     */
+    suspend fun freshThumbnail(viewKey: String): String? {
+        val html = quietFetcher.fetch(SiteConfig.videoPage(viewKey), Layout.DESKTOP)
+        return withContext(Dispatchers.Default) { VideoPageParser.parse(html, viewKey).thumbUrl }
+    }
+
     /** How the site ends a list that has no more pages: 404, or closing the connection without an answer. */
     private fun endsList(e: SiteException) =
         (e is SiteException.Http && e.code == 404) || (e is SiteException.NoConnection && e.dropped)
@@ -165,6 +213,8 @@ class ContentRepository(
         const val HOME_POPULAR = "/video?o=mv"
         const val FEED_FINGERPRINT = 6
         const val HOT_START_RANGE = 30
+        /** Popular now, most viewed, top rated, newest. */
+        val CATEGORY_SORTS = listOf("ht", "mv", "tr", "cm")
     }
     suspend fun search(query: String, page: Int = 1): Page<VideoItem> {
         val q = URLEncoder.encode(query.trim(), "UTF-8")

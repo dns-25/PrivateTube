@@ -19,7 +19,7 @@
     <string name="err_http_5xx">サーバーを利用できません（%1$d）</string>
     <string name="err_http_other">サーバーエラー（%1$d）</string>
     <string name="err_empty">サーバーからの応答が空です</string>
-    <string name="err_parse">データを読み取れませんでした。サイトが変更された可能性があります</string>
+    <string name="err_parse">データを読み取れませんでした。サイトが変更された可能性があります\nVPNの地域を変更することもお試しください</string>
     <string name="err_unexpected">予期しないエラー: %1$s</string>
 
     <string name="loading">読み込み中…</string>
@@ -91,6 +91,8 @@
     <string name="language_title">アプリの言語</string>
     <string name="lang_auto">自動（システムの言語）</string>
     <string name="vpn_notice">動画がうまく読み込めない場合は、VPNをオンにしてください</string>
+    <string name="safe_region_message">現在の地域ではポルノコンテンツは表示されません。VPNの地域を変更してください。</string>
+    <string name="safe_region_ok">OK</string>
     <string name="menu_watch">再生</string>
     <string name="menu_from_start">最初から再生</string>
     <string name="menu_channel">この投稿者の動画をすべて表示</string>

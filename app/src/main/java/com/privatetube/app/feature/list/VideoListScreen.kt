@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.tv.material3.Text
 import com.privatetube.app.R
+import com.privatetube.app.core.network.SiteConfig
 import com.privatetube.app.domain.VideoItem
 import com.privatetube.app.feature.PagedViewModel
 import com.privatetube.app.feature.rememberApp
@@ -33,7 +34,9 @@ fun VideoListScreen(title: String, path: String, onOpenVideo: (String) -> Unit, 
     val app = rememberApp()
     val vm: PagedViewModel<VideoItem> = viewModel(
         key = "list:$path",
-        factory = viewModelFactory { initializer { PagedViewModel<VideoItem>({ it.viewKey }) { app.repository.videos(path, it) } } },
+        factory = viewModelFactory { initializer { PagedViewModel<VideoItem>({ it.viewKey }) {
+            if (SiteConfig.isCategory(path)) app.repository.category(path, it) else app.repository.videos(path, it)
+        } } },
     )
     val state by vm.state.collectAsState()
 

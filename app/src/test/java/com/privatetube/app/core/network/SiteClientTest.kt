@@ -55,6 +55,17 @@ class SiteClientTest {
         assertTrue("the request after the waiting page must wait out the cool-down, waited $waitedMs", waitedMs >= 300)
     }
 
+    @Test fun aQuietRequestStopsReadingOnceItHasWhatItCameFor() = runBlocking {
+        val field = com.privatetube.app.core.parsing.ParsingRules.PICTURE_FIELD
+        val page = "a".repeat(30_000) + "\"image_url\":\"https:\\/\\/x\\/p.jpg\"," + "b".repeat(300_000)
+        server.enqueue(MockResponse().setBody(page))
+        val got = client.fetchQuietly(url(), Layout.DESKTOP, field)
+        assertTrue(field.containsMatchIn(got))
+        assertTrue("the rest of the page is not read: ${got.length}", got.length < 60_000)
+        server.enqueue(MockResponse().setBody("<html>no picture here</html>"))
+        assertEquals("<html>no picture here</html>", client.fetchQuietly(url(), Layout.DESKTOP, field))
+    }
+
     /** Real time, not the test clock: the point is that the second request is started while the first one hangs. */
     @Test fun requestWithNoAnswer_getsASecondOneNextToIt_andTheFirstAnswerWins() = runBlocking {
         val hedging = SiteClient(maxAttempts = 3, retryDelayMs = 1, hedgeAfterMs = 300, minGapMs = 0)

@@ -19,7 +19,7 @@
     <string name="err_http_5xx">Servidor indisponível (%1$d)</string>
     <string name="err_http_other">Erro do servidor (%1$d)</string>
     <string name="err_empty">Resposta vazia do servidor</string>
-    <string name="err_parse">Não foi possível ler os dados. O site pode ter mudado</string>
+    <string name="err_parse">Não foi possível ler os dados. O site pode ter mudado\nVale também tentar mudar a região da VPN</string>
     <string name="err_unexpected">Erro inesperado: %1$s</string>
 
     <string name="loading">Carregando…</string>
@@ -91,6 +91,8 @@
     <string name="language_title">Idioma do aplicativo</string>
     <string name="lang_auto">automático (idioma do sistema)</string>
     <string name="vpn_notice">Se os vídeos não carregarem direito, ative uma VPN</string>
+    <string name="safe_region_message">Na região atual o conteúdo pornográfico não será exibido. Mude a VPN para outra região.</string>
+    <string name="safe_region_ok">Entendi</string>
     <string name="menu_watch">Assistir</string>
     <string name="menu_from_start">Assistir do começo</string>
     <string name="menu_channel">Todos os vídeos deste autor</string>

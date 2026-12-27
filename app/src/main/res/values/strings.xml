@@ -21,7 +21,7 @@
     <string name="err_http_5xx">Server unavailable (%1$d)</string>
     <string name="err_http_other">Server error (%1$d)</string>
     <string name="err_empty">Empty response from the server</string>
-    <string name="err_parse">Could not read the data. The site may have changed</string>
+    <string name="err_parse">Could not read the data. The site may have changed\nIt is also worth trying a different VPN region</string>
     <string name="err_unexpected">Unexpected error: %1$s</string>
 
     <!-- common -->
@@ -100,6 +100,8 @@
     <string name="language_title">Language of the app</string>
     <string name="lang_auto">automatic (system language)</string>
     <string name="vpn_notice">If videos have trouble loading, turn on a VPN</string>
+    <string name="safe_region_message">Pornographic content will not be shown in your current region. Switch your VPN to another region.</string>
+    <string name="safe_region_ok">Got it</string>
     <string name="menu_watch">Watch</string>
     <string name="menu_from_start">Watch from the beginning</string>
     <string name="menu_channel">All videos by this author</string>

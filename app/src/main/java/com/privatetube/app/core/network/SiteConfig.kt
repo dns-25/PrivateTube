@@ -73,6 +73,13 @@ object SiteConfig {
     fun withDefaultSort(path: String): String =
         if (path.startsWith("/video?c=") && !SORT_PARAM.containsMatchIn(path)) "$path&o=mv" else path
 
+    /** A category list: `/video?c=37`, or `/categories/teen` for the few that have an address of their own. */
+    fun isCategory(path: String): Boolean = path.startsWith("/video?c=") || path.startsWith("/categories/")
+
+    /** The same list in another of the site's sort orders. */
+    fun withSort(path: String, sort: String): String =
+        path + (if (path.contains('?')) "&" else "?") + "o=" + sort
+
     fun withPage(pathOrUrl: String, page: Int): String {
         if (page <= 1) return pathOrUrl
         val sep = if (pathOrUrl.contains('?')) '&' else '?'

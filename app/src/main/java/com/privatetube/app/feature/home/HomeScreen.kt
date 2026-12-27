@@ -58,6 +58,7 @@ import com.privatetube.app.ui.FocusCard
 import com.privatetube.app.ui.rememberDoubleBack
 import com.privatetube.app.ui.requestFocusWhenReady
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 enum class Section(@StringRes val title: Int, @DrawableRes val icon: Int) {
     Home(R.string.nav_home, R.drawable.ic_nav_home),
@@ -102,6 +103,20 @@ fun HomeScreen(
     // first pictures of each; opening a section then shows it at once instead of making the viewer wait.
     val appForPrefetch = com.privatetube.app.feature.rememberApp()
     val prefetchContext = LocalContext.current
+    // The same for history and favorites (the first rows of each): expired picture addresses are replaced and the
+    // pictures fetched before the section is opened. A short wait lets the home feed go first.
+    LaunchedEffect(Unit) {
+        delay(3_000)
+        val user = appForPrefetch.userData
+        val stored = (user.history.first().take(24) + user.favorites.first().take(24)).distinctBy { it.viewKey }
+        val now = System.currentTimeMillis()
+        stored.forEach { video ->
+            val url = video.thumbUrl ?: return@forEach
+            val expires = com.privatetube.app.data.ThumbRenewer.expiresAtMs(url)
+            if (expires == null || expires > now) com.privatetube.app.ui.Thumbs.prefetch(prefetchContext, url, false)
+        }
+        appForPrefetch.thumbRenewer.renewExpired(stored)
+    }
     LaunchedEffect(Unit) {
         val repo = appForPrefetch.repository
         runCatching { repo.categories().take(24).forEach { it.thumbUrl?.let { u -> com.privatetube.app.ui.Thumbs.prefetch(prefetchContext, u, true) } } }
